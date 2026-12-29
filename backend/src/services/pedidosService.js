@@ -3,6 +3,7 @@ const prisma = require('../lib/prisma');
 const AppError = require('../errors/AppError');
 const printerService = require('./printerService');
 const auditoriaService = require('./auditoriaService');
+const avisosService = require('./avisosService');
 const { publicar } = require('../lib/eventos');
 const { LIMITES_TEXTO, exigirTextoAte } = require('../utils/limiteTexto');
 const { lerChaveEnvio, erroChaveReutilizada } = require('../utils/chaveEnvio');
@@ -69,14 +70,17 @@ function validarCabecalho(dados) {
   const nome = (exigirTextoAte(dados.clienteNome, LIMITES_TEXTO.clienteNome, 'Nome do cliente') ?? '').trim();
   if (nome.length < 2) throw new AppError('Nome do cliente é obrigatório');
 
-  if (tipo === TIPOS_PEDIDO.BALCAO) {
-    return { tipo, mesaId: null, clienteNome: nome, taxaEntrega: 0 };
-  }
-
-  // DELIVERY
   const telefone = (
     exigirTextoAte(dados.clienteTelefone ?? dados.telefone, LIMITES_TEXTO.clienteTelefone, 'Telefone') ?? ''
   ).trim();
+
+  // Na retirada o telefone é opcional, mas quem informou precisa ser achado:
+  // é por ele que a loja avisa que faltou um item.
+  if (tipo === TIPOS_PEDIDO.BALCAO) {
+    return { tipo, mesaId: null, clienteNome: nome, clienteTelefone: telefone || null, taxaEntrega: 0 };
+  }
+
+  // DELIVERY
   const endereco = (
     exigirTextoAte(dados.clienteEndereco ?? dados.endereco, LIMITES_TEXTO.clienteEndereco, 'Endereço') ?? ''
   ).trim();
@@ -247,6 +251,7 @@ async function criar(dados, usuario) {
     tipoPedido: cabecalho.tipo,
     online: ehOnline,
   });
+  if (ehOnline) avisosService.avisarPedidoOnline(pedido); // celular do gerente
 
   return pedido;
 }
@@ -372,11 +377,14 @@ async function clientePorTelefone(telefone) {
     take: 300,
     select: { clienteNome: true, clienteEndereco: true, clienteTelefone: true },
   });
-  const achado = recentes.find((p) => {
+  const achados = recentes.filter((p) => {
     const d = String(p.clienteTelefone).replace(/\D/g, '');
     return d.length >= 8 && (d.endsWith(tel) || tel.endsWith(d));
   });
-  return achado ? { clienteNome: achado.clienteNome, clienteEndereco: achado.clienteEndereco } : null;
+  if (!achados.length) return null;
+  // Retirada não tem endereço: vale o da última entrega
+  const endereco = achados.find((p) => p.clienteEndereco)?.clienteEndereco ?? null;
+  return { clienteNome: achados[0].clienteNome, clienteEndereco: endereco };
 }
 
 // Acompanhamento público do pedido (só status, sem dados pessoais).

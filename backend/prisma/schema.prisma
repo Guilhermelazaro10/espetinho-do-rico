@@ -108,11 +108,26 @@ model Usuario {
   pinHash String  @map("pin_hash") // scrypt salt:hash
   papel   String // GERENTE | GARCOM
   ativo   Boolean @default(true) // desligamento preserva histórico/auditoria
+  avisos  InscricaoAviso[]
 
   @@map("usuarios")
 }
 
 // Trilha de auditoria de ações sensíveis (pagamentos, cancelamentos, remoções)
+// Aparelho em que o gerente ligou o aviso de pedido online (Web Push).
+// Não é histórico: some quando ele desliga ou o aparelho deixa de existir.
+model InscricaoAviso {
+  id        Int      @id @default(autoincrement())
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id])
+  usuarioId Int      @map("usuario_id")
+  endpoint  String   @unique // endereço dado pelo Google/Apple/Mozilla
+  p256dh    String
+  auth      String
+  criadoEm  DateTime @default(now()) @map("criado_em")
+
+  @@map("inscricoes_aviso")
+}
+
 model Auditoria {
   id       Int      @id @default(autoincrement())
   usuario  String // snapshot "nome (papel)" — imutável mesmo se o usuário mudar

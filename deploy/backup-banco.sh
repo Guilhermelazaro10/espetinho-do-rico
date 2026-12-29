@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Copia o banco de produção para data/backups/ e confere a cópia.
-# O atualizar.sh chama isto antes de toda migration. À mão:
+# O backup-diario.timer chama isto toda madrugada, e o atualizar.sh antes de
+# toda migration. À mão:
 #   sudo bash deploy/backup-banco.sh
 #
 # VACUUM INTO (e não cp): com o serviço no ar, um cp pode pegar o arquivo no
@@ -9,7 +10,7 @@ set -euo pipefail
 
 APP_DIR="$(dirname "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)")"
 ENV_FILE="${ENV_FILE:-$APP_DIR/backend/.env.production}"
-MANTER=10
+MANTER=30 # um por dia (backup-diario.timer), mais os de cada atualização
 
 cd "$APP_DIR/backend"
 set -a; . "$ENV_FILE"; set +a

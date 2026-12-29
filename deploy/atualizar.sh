@@ -70,12 +70,21 @@ if ! cmp -s "$SCRIPT_DIR/pdv.service" /etc/systemd/system/pdv.service; then
   systemctl daemon-reload
 fi
 
+# Backup de toda madrugada: instala na primeira vez e acompanha mudanças.
+for unidade in backup-diario.service backup-diario.timer; do
+  if ! cmp -s "$SCRIPT_DIR/$unidade" "/etc/systemd/system/$unidade"; then
+    cp "$SCRIPT_DIR/$unidade" "/etc/systemd/system/$unidade"
+    systemctl daemon-reload
+  fi
+done
+systemctl enable --now backup-diario.timer
+
 systemctl restart pdv
 
 # Confere que subiu de verdade em vez de avisar "ok" com o serviço caído.
 sleep 2
 if systemctl is-active --quiet pdv; then
-  echo "==> Atualizado e no ar. (Litestream segue replicando o banco.)"
+  echo "==> Atualizado e no ar."
 else
   echo "!! O serviço NÃO subiu. Veja: journalctl -u pdv -n 50 --no-pager" >&2
   exit 1

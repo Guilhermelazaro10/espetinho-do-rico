@@ -5,6 +5,8 @@ import ConfigServidor from './pages/ConfigServidor';
 import FaixaTopo from './ui/FaixaTopo';
 import { obterSessao, limparSessao } from './lib/sessao';
 import { ehNativo, limparServidor } from './lib/servidor';
+import { ehGerente } from './lib/constantes';
+import { manterAvisosEmDia } from './lib/avisos';
 
 // Code splitting: cada módulo só baixa o próprio código
 const Salao = lazy(() => import('./pages/Salao'));
@@ -16,6 +18,7 @@ const Financeiro = lazy(() => import('./pages/Financeiro'));
 const Equipe = lazy(() => import('./pages/Equipe'));
 const Cardapio = lazy(() => import('./pages/Cardapio'));
 const Impressora = lazy(() => import('./pages/Impressora'));
+const Avisos = lazy(() => import('./pages/Avisos'));
 const Pedir = lazy(() => import('./pages/Pedir'));
 
 // Roteamento por hash, sem dependências:
@@ -52,6 +55,12 @@ export default function App() {
     window.addEventListener('pdv:sessao-expirada', deslogar);
     return () => window.removeEventListener('pdv:sessao-expirada', deslogar);
   }, []);
+
+  // Celular do gerente: confirma a inscrição dos avisos ao abrir o sistema
+  const gerente = ehGerente(sessao);
+  useEffect(() => {
+    if (gerente) manterAvisosEmDia();
+  }, [gerente]);
 
   // Cardápio online do cliente: público, ANTES do login. Aceita a URL limpa
   // /cardapio ou o hash #/pedir.
@@ -98,6 +107,7 @@ export default function App() {
   else if (rota.startsWith('#/equipe')) Tela = Equipe;
   else if (rota.startsWith('#/cardapio')) Tela = Cardapio;
   else if (rota.startsWith('#/impressora')) Tela = Impressora;
+  else if (rota.startsWith('#/avisos')) Tela = Avisos;
 
   return (
     <>

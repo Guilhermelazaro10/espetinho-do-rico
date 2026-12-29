@@ -228,6 +228,8 @@ export default function Pedir() {
       if (form.telefone.replace(/\D/g, '').length < 8) e.telefone = 'Informe um telefone com DDD.';
       if (form.endereco.trim().length < 5) e.endereco = 'Informe o endereço de entrega.';
       if (bairros.length && !form.bairro) e.bairro = 'Escolha o bairro de entrega.';
+    } else if (form.telefone.trim() && form.telefone.replace(/\D/g, '').length < 8) {
+      e.telefone = 'Telefone incompleto. Confira ou deixe em branco.';
     }
     if (!form.pagamento) e.pagamento = 'Escolha a forma de pagamento.';
     if (form.pagamento === 'dinheiro' && form.troco.trim() && paraCentavos(form.troco) < totalFinal) {

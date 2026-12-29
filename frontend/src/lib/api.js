@@ -114,6 +114,12 @@ export const api = {
     estado: () => requisitar('/loja'),
     definirDelivery: (ativo) => requisitar('/loja/delivery', { method: 'PATCH', body: { ativo } }),
   },
+  avisos: {
+    situacao: () => requisitar('/avisos'),
+    ligar: (inscricao) => requisitar('/avisos', { method: 'POST', body: inscricao }),
+    testar: (id) => requisitar(`/avisos/${id}/teste`, { method: 'POST' }),
+    desligar: (id) => requisitar(`/avisos/${id}`, { method: 'DELETE' }),
+  },
   caixa: {
     atual: () => requisitar('/caixa/atual'),
     abrir: (fundoAbertura) => requisitar('/caixa/abrir', { method: 'POST', body: { fundoAbertura } }),

@@ -39,6 +39,11 @@ function tocarNota(ctx, frequencia, inicio, duracao, volume = 0.28) {
   osc.stop(inicio + duracao + 0.05);
 }
 
+/** O navegador já deixou tocar som nesta sessão? */
+export function somLiberado() {
+  return obterContexto()?.state === 'running';
+}
+
 /** "Din-don" duplo de balcão — chama atenção sem assustar. */
 export function tocarCampainha() {
   const ctx = obterContexto();

@@ -1,0 +1,10 @@
+[Unit]
+Description=Espetinho do Rico - backup diario do banco
+After=network.target
+
+[Service]
+Type=oneshot
+# Copia, confere a cópia e guarda as 30 últimas. Falhou, o systemd marca erro:
+#   systemctl status backup-diario ; journalctl -u backup-diario
+ExecStart=/bin/bash /opt/espetinho/deploy/backup-banco.sh
+Nice=10

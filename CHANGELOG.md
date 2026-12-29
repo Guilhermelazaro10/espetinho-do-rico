@@ -4,6 +4,27 @@ Mudanças relevantes do PDV do Espetinho do Rico.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 versionamento em [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.8.0] — 2026-12-29
+
+Tem migration nova (`20261229180000_avisos_celular`): só cria a tabela dos
+aparelhos com aviso ligado. Passo a passo em `deploy/DEPLOY-1.8.0.md`.
+
+### Adicionado
+- **Alarme de pedido online:** a campainha repete a cada 6 segundos, em todas as
+  telas do caixa e na Cozinha, até alguém aceitar ou recusar. Uma faixa amarela
+  mostra há quanto tempo o cliente espera. Pedido agendado toca uma vez e só
+  entra no alarme quando a loja abre.
+- **Aviso no celular do gerente** (tela Avisos): o pedido online chega como
+  notificação, mesmo com o sistema fechado. Só gerente liga, em cada aparelho,
+  e o texto não leva nome, telefone nem endereço do cliente.
+- **Backup diário do banco** às 03:30, conferido, com as 30 últimas cópias.
+
+### Corrigido
+- **Telefone na retirada:** o número digitado pelo cliente era descartado. Agora
+  é gravado, aparece no pedido e sai na comanda.
+- **Contato no celular:** telefone e endereço do pedido novo não apareciam na
+  tela Delivery do celular.
+
 ## [1.7.1] — 2026-12-29
 
 Sem migration: o banco não muda. O deploy segue o `deploy/DEPLOY-1.7.0.md`.

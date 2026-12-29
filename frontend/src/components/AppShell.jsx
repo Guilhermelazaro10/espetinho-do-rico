@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   LayoutGrid, Bike, ChefHat, TrendingUp, Wallet, Users, UtensilsCrossed, LogOut, Smartphone, Printer,
-  Ellipsis,
+  Ellipsis, BellRing,
 } from 'lucide-react';
-import { notificar, ToasterGlobal } from '../ui/toast';
+import { ToasterGlobal } from '../ui/toast';
 import { ehGerente, PAPEIS } from '../lib/constantes';
-import { baseUrl, ehNativo } from '../lib/servidor';
-import { tocarCampainha } from '../lib/som';
+import { useAlarmePedidos } from '../hooks/useAlarmePedidos';
 import Sheet from '../ui/Sheet';
 import LogoOficial from './LogoOficial';
+import FaixaAlarme from './FaixaAlarme';
 
 // Ordem do menu lateral (desktop). No celular, `fixo` define os 4 destinos
 // da barra; o resto vai para o "Mais". Rotas e permissões não mudaram.
@@ -22,6 +22,7 @@ const ITENS_NAV = [
   { href: '#/equipe', rotulo: 'Equipe', Icone: Users, gerente: true, fixo: false },
   { href: '#/cardapio', rotulo: 'Cardápio', Icone: UtensilsCrossed, gerente: true, fixo: false },
   { href: '#/impressora', rotulo: 'Impressão', Icone: Printer, gerente: true, fixo: false },
+  { href: '#/avisos', rotulo: 'Avisos', Icone: BellRing, gerente: true, fixo: false },
 ];
 
 const NOME_PAPEL = { [PAPEIS.GERENTE]: 'Gerente', [PAPEIS.GARCOM]: 'Garçom' };
@@ -45,25 +46,8 @@ export default function AppShell({ children, titulo, tituloCurto, acoes = null, 
   const extras = cabemTodos ? [] : itens.filter((i) => !i.fixo);
   const extraAtivo = extras.some((i) => rotaAtiva(i.href));
 
-  // Campainha de pedido online: toca em QUALQUER tela do PDV — ninguém
-  // precisa ficar vigiando a aba Delivery para saber que entrou pedido.
-  useEffect(() => {
-    if (ehNativo()) return undefined; // APK do garçom usa polling, sem SSE
-    const fonte = new EventSource(`${baseUrl()}/api/eventos`);
-    fonte.onmessage = (evento) => {
-      try {
-        const dados = JSON.parse(evento.data);
-        if (dados?.tipo === 'pedido_criado' && dados.online) {
-          tocarCampainha();
-          notificar.brasa('Pedido do cardápio online', 'Abra a aba Delivery para aceitar ou recusar');
-        }
-      } catch {
-        /* evento sem JSON (ping) — ignora */
-      }
-    };
-    fonte.onerror = () => {}; // EventSource reconecta sozinho
-    return () => fonte.close();
-  }, []);
+  // Alarme de pedido online: toca em QUALQUER tela do PDV até alguém responder
+  const esperando = useAlarmePedidos();
 
   return (
     <div className="flex min-h-dvh bg-fundo">
@@ -138,6 +122,8 @@ export default function AppShell({ children, titulo, tituloCurto, acoes = null, 
               </button>
             </div>
           </div>
+          {/* Na Delivery os cartões de Aceitar/Recusar já estão na tela */}
+          {!rotaAtiva('#/delivery') && <FaixaAlarme esperando={esperando} />}
         </header>
 
         <main className="safe-area-content-bottom mx-auto w-full min-w-0 max-w-[1440px] flex-1 px-4 pb-6 pt-3 sm:px-6 lg:px-8 lg:pb-8">

@@ -103,9 +103,7 @@ export function FaixaPendente({ pedido, onAceitar, onRecusar }) {
             Agendado: {pedido.agendadoPara}
           </Selo>
         )}
-        <div className="hidden sm:block">
-          <ContatoCliente pedido={pedido} />
-        </div>
+        <ContatoCliente pedido={pedido} />
       </div>
       <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
         <button

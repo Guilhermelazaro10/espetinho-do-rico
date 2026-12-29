@@ -66,6 +66,13 @@ Recuo do topo é sempre `var(--topo-seguro)` (definida em `index.css`), nunca
 ponta. Campo usa `text-base lg:text-sm`: abaixo de 16px o iPhone dá zoom
 sozinho. `ui/iphone.test.jsx` confere isso.
 
+## Aviso no celular (Web Push)
+
+`avisosService` só envia para GERENTE ativo e nunca leva dado pessoal do
+cliente (aparece na tela bloqueada). A chave fica em `configuracoes`
+(`avisos_vapid`): trocá-la desliga os avisos de todos os aparelhos. Fica na
+`web-push` 3.x: a 4 é só ESM e o Jest não carrega.
+
 ## Ao corrigir bug
 
 Escreva primeiro o teste que falha, confirme que ele reprova o código atual e

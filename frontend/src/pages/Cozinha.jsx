@@ -5,7 +5,9 @@ import { minutosDesde } from '../lib/datas';
 import { notificar, ToasterGlobal } from '../ui/toast';
 import { useAtualizacaoAoVivo } from '../hooks/useAtualizacaoAoVivo';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useAlarmePedidos } from '../hooks/useAlarmePedidos';
 import LogoOficial from '../components/LogoOficial';
+import FaixaAlarme from '../components/FaixaAlarme';
 
 /*
  * KDS — tela da chapa (cozinha). Ticket branco sobre vinho, letra grande, leitura à
@@ -14,6 +16,7 @@ import LogoOficial from '../components/LogoOficial';
  */
 export default function Cozinha() {
   const [pedidos, setPedidos] = useState([]);
+  const esperando = useAlarmePedidos();
 
   const recarregar = useCallback(async () => {
     try {
@@ -75,6 +78,7 @@ export default function Cozinha() {
           <ArrowLeft size={18} aria-hidden="true" /> Caixa
         </a>
       </header>
+      <FaixaAlarme esperando={esperando} />
 
       <main className="safe-area-kds-bottom mx-auto grid max-w-6xl grid-cols-1 gap-6 p-4 md:grid-cols-2 xl:max-w-[1440px] xl:grid-cols-3 xl:p-6">
         <Coluna

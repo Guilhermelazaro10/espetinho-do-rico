@@ -32,7 +32,8 @@
     "helmet": "^8.2.0",
     "jsonwebtoken": "^9.0.3",
     "node-thermal-printer": "^4.6.0",
-    "prisma": "^6.19.3"
+    "prisma": "^6.19.3",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

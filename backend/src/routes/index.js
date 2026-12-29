@@ -9,6 +9,7 @@ const caixaRoutes = require('./caixa.routes');
 const perfilRoutes = require('./perfil.routes');
 const impressoraRoutes = require('./impressora.routes');
 const lojaRoutes = require('./loja.routes');
+const avisosRoutes = require('./avisos.routes');
 
 const router = Router();
 
@@ -21,5 +22,6 @@ router.use('/caixa', caixaRoutes);
 router.use('/perfil', perfilRoutes);
 router.use('/impressora', impressoraRoutes);
 router.use('/loja', lojaRoutes);
+router.use('/avisos', avisosRoutes);
 
 module.exports = router;

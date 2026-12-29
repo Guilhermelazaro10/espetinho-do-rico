@@ -1,0 +1,11 @@
+[Unit]
+Description=Backup do banco todo dia, com a loja fechada
+
+[Timer]
+# 03:30 no fuso da loja (a VPS roda em UTC)
+OnCalendar=*-*-* 03:30:00 America/Fortaleza
+# Servidor desligado na hora: faz assim que ligar
+Persistent=true
+
+[Install]
+WantedBy=timers.target

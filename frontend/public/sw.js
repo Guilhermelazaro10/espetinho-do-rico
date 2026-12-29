@@ -103,3 +103,52 @@ async function cachePrimeiro(request) {
   if (resposta.ok) cache.put(request, resposta.clone());
   return resposta;
 }
+
+/*
+ * Aviso de pedido online no celular do gerente. O iPhone cancela a inscrição
+ * de quem recebe e não mostra nada: toda mensagem vira notificação, mesmo que
+ * o conteúdo venha ilegível.
+ */
+self.addEventListener('push', (evento) => {
+  let dados = {};
+  try {
+    dados = evento.data?.json() ?? {};
+  } catch {
+    /* mostra o texto padrão */
+  }
+  evento.waitUntil(
+    self.registration.showNotification(dados.titulo || 'Pedido online', {
+      body: dados.texto || 'Abra a tela Delivery para responder.',
+      tag: dados.marca || 'pedido-online',
+      renotify: true,
+      requireInteraction: true,
+      vibrate: [300, 150, 300, 150, 300],
+      icon: '/favicon-192.png',
+      data: { url: dados.url || '/#/delivery' },
+    })
+  );
+});
+
+// Tocar no aviso reaproveita o sistema já aberto; o cardápio do cliente não conta
+self.addEventListener('notificationclick', (evento) => {
+  evento.notification.close();
+  const url = new URL(evento.notification.data?.url || '/#/delivery', self.location.origin).href;
+  evento.waitUntil(
+    (async () => {
+      const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const pdv = janelas.find((j) => {
+        const { pathname, hash } = new URL(j.url);
+        return pathname === '/' && !hash.startsWith('#/pedir');
+      });
+      if (pdv) {
+        try {
+          await pdv.navigate(url);
+          return await pdv.focus();
+        } catch {
+          /* janela não controlada: abre outra */
+        }
+      }
+      return self.clients.openWindow(url);
+    })()
+  );
+});

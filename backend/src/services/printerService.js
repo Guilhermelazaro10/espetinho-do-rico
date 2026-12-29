@@ -130,6 +130,7 @@ function montarLinhasCupom(pedido) {
     linhas.push(centralizar('***  BALCAO / RETIRADA  ***'));
     linhas.push('');
     linhas.push(centralizar(`Cliente: ${pedido.clienteNome ?? '-'}`));
+    if (pedido.clienteTelefone) linhas.push(centralizar(`Fone: ${pedido.clienteTelefone}`));
   } else {
     const numeroMesa = String(pedido.mesa?.numero ?? pedido.mesaId).padStart(2, '0');
     linhas.push(centralizar(`***  MESA ${numeroMesa}  ***`));
