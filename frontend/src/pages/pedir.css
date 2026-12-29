@@ -71,7 +71,7 @@ body.tema-pedir {
   z-index: 30;
   background: var(--verm);
   color: #fff;
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--topo-seguro);
 }
 .pedir-topo-linha { display: flex; align-items: center; gap: 28px; min-height: 76px; padding: 0 var(--m); }
 .pedir-marca { display: block; flex: none; width: 108px; transition: opacity 0.25s, margin 0.35s var(--mola); }
@@ -210,7 +210,7 @@ body.tema-pedir {
 .pedir-pe-acoes a + a { background: #fff; }
 
 /* ---- acompanhar ---- */
-.pedir-aviso { min-height: 100dvh; background: var(--ouro); color: var(--tinta); display: grid; place-items: center; padding: 32px var(--m); }
+.pedir-aviso { min-height: 100dvh; background: var(--ouro); color: var(--tinta); display: grid; place-items: center; padding: calc(var(--topo-seguro) + 32px) var(--m) calc(env(safe-area-inset-bottom, 0px) + 32px); }
 .pedir-aviso > div { width: 100%; max-width: 520px; }
 .pedir-aviso .logo-oficial { width: 240px; margin: 0 0 32px -6px; }
 .pedir-aviso h1 { font: 400 clamp(38px, 7vw, 60px) / 1.03 var(--font-display); letter-spacing: -0.015em; text-wrap: balance; }

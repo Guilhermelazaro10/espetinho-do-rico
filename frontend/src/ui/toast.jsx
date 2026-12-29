@@ -74,5 +74,5 @@ export const notificar = {
 };
 
 export function ToasterGlobal() {
-  return <Toaster position="top-right" gutter={10} containerStyle={{ top: 18, right: 18 }} />;
+  return <Toaster position="top-right" gutter={10} containerStyle={{ top: 'calc(var(--topo-seguro) + 18px)', right: 18 }} />;
 }

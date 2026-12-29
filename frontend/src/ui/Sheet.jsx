@@ -91,7 +91,12 @@ export default function Sheet({ aberto, aoFechar, titulo, subtitulo, rodape, lad
             <X size={22} aria-hidden="true" />
           </button>
         </header>
-        <div data-sheet-conteudo className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+        <div
+          data-sheet-conteudo
+          className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 sm:px-6 ${
+            rodape ? 'pb-4' : 'pb-[calc(env(safe-area-inset-bottom,0px)+1rem)]'
+          }`}
+        >
           {children}
         </div>
         {rodape && (

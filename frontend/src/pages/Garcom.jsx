@@ -210,7 +210,7 @@ export default function Garcom({ aoSair }) {
     <div className="flex min-h-dvh flex-col bg-white text-carvao">
       <ToasterGlobal />
 
-      <header className="sticky top-0 z-30 bg-carvao-profundo px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white">
+      <header className="sticky top-0 z-30 bg-carvao-profundo px-4 pb-3 pt-[max(0.75rem,var(--topo-seguro))] text-white">
         <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3">
             {etapa === 'cardapio' ? (
@@ -417,7 +417,7 @@ function TelaCardapio({ cardapio, comanda, acoes }) {
         </label>
 
         {/* Fica presa sob o topo: trocar de categoria sem voltar a rolar tudo */}
-        <div className="sem-barra sticky top-[calc(max(0.75rem,env(safe-area-inset-top))+60px)] z-20 -mx-4 flex gap-2 overflow-x-auto bg-white px-4 py-3">
+        <div className="sem-barra sticky top-[calc(max(0.75rem,var(--topo-seguro))+60px)] z-20 -mx-4 flex gap-2 overflow-x-auto bg-white px-4 py-3">
           {categorias.map((nome) => {
             const Icone = ICONES_CATEGORIA[nome] ?? UtensilsCrossed;
             const ativa = nome === categoria;

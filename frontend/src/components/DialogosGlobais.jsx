@@ -98,7 +98,7 @@ export default function DialogosGlobais() {
               onKeyDown={(e) => e.key === 'Enter' && confirmar()}
               placeholder={opcoes.placeholder ?? ''}
               maxLength={opcoes.maxLength ?? 200}
-              className="w-full rounded-xl border border-rico-wood/35 bg-rico-light px-4 py-3 text-sm font-semibold text-carvao outline-none focus:border-rico-red"
+              className="w-full rounded-xl border border-rico-wood/35 bg-rico-light px-4 py-3 text-base lg:text-sm font-semibold text-carvao outline-none focus:border-rico-red"
             />
           </div>
         )}

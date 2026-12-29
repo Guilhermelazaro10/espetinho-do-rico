@@ -16,8 +16,9 @@ const TONS = {
   },
 };
 
+// text-base no celular: abaixo de 16px o iPhone dá zoom sozinho ao tocar.
 const BASE_CONTROLE =
-  'w-full min-h-11 rounded-lg bg-white px-3 text-sm font-medium text-carvao ring-inset outline-none transition-shadow focus:ring-2 focus:ring-rico-red disabled:bg-creme-escuro disabled:text-carvao-suave';
+  'w-full min-h-11 rounded-lg bg-white px-3 text-base lg:text-sm font-medium text-carvao ring-inset outline-none transition-shadow focus:ring-2 focus:ring-rico-red disabled:bg-creme-escuro disabled:text-carvao-suave';
 
 export default function Campo({
   rotulo,

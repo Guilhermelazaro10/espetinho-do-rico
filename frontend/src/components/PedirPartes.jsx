@@ -460,7 +460,7 @@ export function ItensSacola({ linhas, mudarQtd, mudarObs }) {
             onChange={(e) => mudarObs(i, e.target.value)}
             placeholder="Observação: sem cebola, bem passado…"
             maxLength={120}
-            className="mt-2 min-h-11 w-full rounded-lg bg-white px-3 text-sm text-carvao outline-none ring-1 ring-inset ring-rico-wood/45 focus:ring-2 focus:ring-rico-red"
+            className="mt-2 min-h-11 w-full rounded-lg bg-white px-3 text-base lg:text-sm text-carvao outline-none ring-1 ring-inset ring-rico-wood/45 focus:ring-2 focus:ring-rico-red"
           />
         </li>
       ))}

@@ -11,6 +11,7 @@ import LogoOficial from '../components/LogoOficial';
 import { criarEnvio } from '../lib/envio';
 import { combina, ehBebida, ordenarCategorias, refazerSacola, temTamanhos } from '../lib/cardapioCliente';
 import { plural } from '../lib/plural';
+import FaixaTopo from '../ui/FaixaTopo';
 import Sheet from '../ui/Sheet';
 import CampoBase from '../ui/Campo';
 import './pedir.css';
@@ -360,6 +361,7 @@ export default function Pedir() {
   if (erroCarga) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-creme px-6 text-center">
+        <FaixaTopo />
         <AlertTriangle size={36} className="text-rico-red" aria-hidden="true" />
         <div>
           <p className="text-lg font-bold text-carvao">Não foi possível carregar o cardápio.</p>
@@ -385,6 +387,7 @@ export default function Pedir() {
   if (etapa === 'acompanhar') {
     return (
       <div className="pedir-aviso amarelo">
+        <FaixaTopo />
         <div>
           <LogoOficial alt="Espetinho do Rico" />
           <h1 role="status">{acomp ? situacaoDe(acomp.status, acomp.tipo).texto : 'Procurando seu pedido…'}</h1>
@@ -401,6 +404,7 @@ export default function Pedir() {
     const wpp = linkWhatsApp();
     return (
       <div className="pedir-aviso amarelo">
+        <FaixaTopo />
         <div>
           <LogoOficial alt="Espetinho do Rico" />
           <h1>{fechada ? 'Pedido agendado!' : 'Recebemos seu pedido!'}</h1>
@@ -474,7 +478,7 @@ export default function Pedir() {
 
     return (
       <div className="min-h-dvh bg-creme text-carvao">
-        <header className="escuro sticky top-0 z-20 bg-carvao-profundo text-white pt-[env(safe-area-inset-top,0px)]">
+        <header className="escuro sticky top-0 z-20 bg-carvao-profundo text-white pt-[var(--topo-seguro)]">
           <div className="mx-auto flex h-16 w-full max-w-[1120px] items-center gap-3 px-4 sm:px-6">
             <button
               type="button"

@@ -4,6 +4,16 @@ Mudanças relevantes do PDV do Espetinho do Rico.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 versionamento em [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Corrigido
+- **iPhone com ilha:** título e X da conta da mesa ficavam embaixo do relógio e
+  da bateria, e os avisos atrás da ilha. "Quitar conta" não encosta mais na
+  barrinha de baixo.
+- **Relógio e bateria do iPhone** voltam a aparecer nas telas claras: há uma
+  faixa vinho atrás deles.
+- **Zoom sozinho ao digitar** no iPhone, inclusive no pedido do cliente.
+
 ## [1.7.0] — 2026-12-29
 
 Sem migration: o banco não muda.

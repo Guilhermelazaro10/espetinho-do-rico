@@ -58,6 +58,14 @@ livre é branca, ocupada é vermelha e aguardando pagamento é amarela. A logo �
 valores em `body.tema-pedir` (`pages/pedir.css`). Cor de estado: `ok`,
 `atencao`, `erro` (nunca `emerald-*` ou `amber-*`). Não use `text-[11px]` e afins: abaixo de 12px é proibido.
 
+## Frontend: iPhone com ilha
+
+Recuo do topo é sempre `var(--topo-seguro)` (definida em `index.css`), nunca
+`env()` direto. Tudo que encosta no topo ou no rodapé da tela precisa do recuo.
+`ui/FaixaTopo.jsx` pinta a área do relógio e tem de ser cor sólida, de ponta a
+ponta. Campo usa `text-base lg:text-sm`: abaixo de 16px o iPhone dá zoom
+sozinho. `ui/iphone.test.jsx` confere isso.
+
 ## Ao corrigir bug
 
 Escreva primeiro o teste que falha, confirme que ele reprova o código atual e

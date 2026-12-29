@@ -74,7 +74,7 @@
 /* Celular e tablet em pé: logo em cima, teclado embaixo, ao alcance do polegar */
 @media (max-width: 819px) and (orientation: portrait), (max-width: 599px) {
   .login { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
-  .login-marca { padding: calc(env(safe-area-inset-top, 0px) + 18px) 20px 18px; }
+  .login-marca { padding: calc(var(--topo-seguro) + 18px) 20px 18px; }
   .login-marca .logo-oficial { width: min(84vw, 520px, 44svh); }
   .login-marca p { display: none; }
   .login-painel { padding: 24px 20px calc(env(safe-area-inset-bottom, 0px) + 20px); }

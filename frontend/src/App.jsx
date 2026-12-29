@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Flame } from 'lucide-react';
 import Login from './pages/Login';
 import ConfigServidor from './pages/ConfigServidor';
+import FaixaTopo from './ui/FaixaTopo';
 import { obterSessao, limparSessao } from './lib/sessao';
 import { ehNativo, limparServidor } from './lib/servidor';
 
@@ -99,8 +100,11 @@ export default function App() {
   else if (rota.startsWith('#/impressora')) Tela = Impressora;
 
   return (
-    <Suspense fallback={<Carregando />}>
-      <Tela sessao={sessao} aoSair={sair} />
-    </Suspense>
+    <>
+      <FaixaTopo />
+      <Suspense fallback={<Carregando />}>
+        <Tela sessao={sessao} aoSair={sair} />
+      </Suspense>
+    </>
   );
 }

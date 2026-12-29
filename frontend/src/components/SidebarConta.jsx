@@ -274,7 +274,7 @@ export default function SidebarConta({ mesa, aoFechar, aoAtualizar, sessao }) {
       >
         {!mesa ? null : (
           <>
-            <header className="shrink-0 bg-rico-red px-6 py-4 text-white">
+            <header className="shrink-0 bg-rico-red px-6 pb-4 pt-[calc(var(--topo-seguro)+1rem)] text-white">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="flex items-center gap-1.5 text-rotulo font-semibold text-white">
@@ -366,7 +366,7 @@ export default function SidebarConta({ mesa, aoFechar, aoAtualizar, sessao }) {
                             value={motivo}
                             onChange={(e) => setMotivo(e.target.value)}
                             placeholder="ex: cliente desistiu, lançamento errado…"
-                            className="mt-1 w-full rounded-lg bg-white px-3 py-2 text-sm outline-none ring-1 ring-carvao/15 focus:ring-rico-red"
+                            className="mt-1 w-full rounded-lg bg-white px-3 py-2 text-base lg:text-sm outline-none ring-1 ring-carvao/15 focus:ring-rico-red"
                             autoFocus
                           />
                           <div className="mt-2 flex gap-2">
@@ -492,7 +492,7 @@ export default function SidebarConta({ mesa, aoFechar, aoAtualizar, sessao }) {
                     <select
                       value={destinoId}
                       onChange={(e) => setDestinoId(e.target.value)}
-                      className="mt-1 w-full rounded-lg bg-white px-3 py-2 text-sm font-semibold text-carvao outline-none ring-1 ring-rico-wood/45 focus:ring-2 focus:ring-rico-red"
+                      className="mt-1 w-full rounded-lg bg-white px-3 py-2 text-base lg:text-sm font-semibold text-carvao outline-none ring-1 ring-rico-wood/45 focus:ring-2 focus:ring-rico-red"
                     >
                       <option value="">Escolha a mesa…</option>
                       {destinos.map((m) => (
@@ -671,7 +671,7 @@ export default function SidebarConta({ mesa, aoFechar, aoAtualizar, sessao }) {
                     )}
 
                     {/* Sempre à vista, mesmo em tela baixa */}
-                    <div className="sticky bottom-0 bg-white pb-5 pt-3">
+                    <div className="sticky bottom-0 bg-white pb-[max(1.25rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] pt-3">
                       <button
                         onClick={lancarPagamento}
                         disabled={!forma || valorCentavos <= 0 || valorInvalido || processando}
@@ -693,7 +693,7 @@ export default function SidebarConta({ mesa, aoFechar, aoAtualizar, sessao }) {
                     </div>
                   </>
                 ) : (
-                  <p className="mb-5 mt-3 rounded-xl bg-fundo px-3 py-2.5 text-center text-rotulo font-semibold text-carvao-suave">
+                  <p className="mb-[max(1.25rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] mt-3 rounded-xl bg-fundo px-3 py-2.5 text-center text-rotulo font-semibold text-carvao-suave">
                     Pagamento é processado pelo gerente no caixa
                   </p>
                 )}

@@ -528,7 +528,7 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
                     onChange={(e) => mudarObservacao(indice, e.target.value)}
                     placeholder="Obs.: sem cebola…"
                     maxLength={120}
-                    className={`min-h-11 min-w-0 flex-1 rounded-lg px-3 text-sm outline-none ring-1 ring-inset focus:ring-2 ${t.obs}`}
+                    className={`min-h-11 min-w-0 flex-1 rounded-lg px-3 text-base lg:text-sm outline-none ring-1 ring-inset focus:ring-2 ${t.obs}`}
                   />
                 </div>
               </li>
@@ -709,7 +709,7 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar item"
-            className="min-w-0 flex-1 bg-transparent text-sm text-carvao outline-none"
+            className="min-w-0 flex-1 bg-transparent text-base lg:text-sm text-carvao outline-none"
           />
         </label>
       </div>

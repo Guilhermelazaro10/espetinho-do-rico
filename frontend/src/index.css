@@ -207,12 +207,26 @@
   }
 }
 
+/* Recuo do topo no iPhone (a ilha). Use sempre esta variável, não o env():
+   aberto pelo ícone, há iOS 26 que informa zero, e aí vale o mínimo de 12px.
+   O @supports é a forma de falar só com o iOS. */
+:root {
+  --topo-seguro: env(safe-area-inset-top, 0px);
+}
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    :root {
+      --topo-seguro: max(env(safe-area-inset-top, 0px), 12px);
+    }
+  }
+}
+
 @utility safe-area-top {
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--topo-seguro);
 }
 
 @utility safe-area-header-top {
-  padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+  padding-top: calc(var(--topo-seguro) + 0.75rem);
 }
 
 @utility safe-area-bottom-nav {
