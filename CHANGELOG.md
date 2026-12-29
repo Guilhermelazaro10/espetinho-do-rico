@@ -4,7 +4,9 @@ Mudanças relevantes do PDV do Espetinho do Rico.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 versionamento em [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não publicado]
+## [1.7.1] — 2026-12-29
+
+Sem migration: o banco não muda. O deploy segue o `deploy/DEPLOY-1.7.0.md`.
 
 ### Corrigido
 - **iPhone com ilha:** título e X da conta da mesa ficavam embaixo do relógio e
