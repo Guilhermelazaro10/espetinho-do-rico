@@ -1,4 +1,10 @@
-const { montarLinhasCupom, montarLinhasPreConta, LARGURA } = require('../src/services/printerService');
+const servico = require('../src/services/printerService');
+const { semComandos } = require('../src/services/cupomLayout');
+
+const { LARGURA } = servico;
+// Os testes leem o cupom como ele sai no papel, sem os comandos de letra
+const montarLinhasCupom = (p) => servico.montarLinhasCupom(p).map(semComandos);
+const montarLinhasPreConta = (c) => servico.montarLinhasPreConta(c).map(semComandos);
 
 describe('PrinterService — formatação do cupom 80mm', () => {
   const pedido = {
@@ -22,33 +28,20 @@ describe('PrinterService — formatação do cupom 80mm', () => {
     }
   });
 
-  it('cabeçalho ESPETINHO DO RICO vem centralizado', () => {
-    const linhas = montarLinhasCupom(pedido);
-    const cabecalho = linhas.find((l) => l.includes('ESPETINHO DO RICO'));
-    const esquerda = cabecalho.length - cabecalho.trimStart().length;
-    const direita = LARGURA - cabecalho.length;
-    expect(Math.abs(esquerda - direita)).toBeLessThanOrEqual(1);
-  });
-
   it('contém data/hora, número da mesa e itens com quantidade', () => {
     const texto = montarLinhasCupom(pedido).join('\n');
     expect(texto).toMatch(/11\/06\/2026/);
     expect(texto).toContain('MESA 07');
-    expect(texto).toContain('PEDIDO #42');
-    expect(texto).toMatch(/Espeto de Carne\s+x2/);
-    expect(texto).toMatch(/Cerveja\s+x1/);
-    expect(texto).toMatch(/TOTAL DO PEDIDO\s+R\$ 48,00/);
+    expect(texto).toContain('Pedido #42');
+    expect(texto).toMatch(/2x Espeto de Carne/);
+    expect(texto).toMatch(/1x Cerveja/);
+    expect(texto).toMatch(/TOTAL\s+R\$ 48,00/);
   });
 
-  it('observações aparecem destacadas em caixa alta com marcador >>>', () => {
-    const linhas = montarLinhasCupom(pedido);
-    const observacoes = linhas.filter((l) => l.startsWith('  >>> '));
-    expect(observacoes.length).toBeGreaterThan(0);
-    expect(observacoes.join(' ')).toContain('BEM GELADA');
-    // observação longa quebra em múltiplas linhas sem estourar a bobina
-    for (const linha of observacoes) {
-      expect(linha.length).toBeLessThanOrEqual(LARGURA);
-    }
+  it('observação sai inteira, em caixa alta e na tarja preta', () => {
+    const tarjas = servico.montarLinhasCupom(pedido).filter((l) => l.includes('\x1dB\x01')).map(semComandos);
+    const texto = tarjas.map((l) => l.trim()).join(' ');
+    expect(texto).toBe('MESA 07 BEM GELADA, SEM ESPUMA E COM LIMÃO POR FAVOR');
   });
 
   it('cupom de DELIVERY traz cliente, endereço e taxa de entrega', () => {
@@ -62,17 +55,17 @@ describe('PrinterService — formatação do cupom 80mm', () => {
       total: 5300,
     };
     const texto = montarLinhasCupom(delivery).join('\n');
-    expect(texto).toContain('DELIVERY');
+    expect(texto).toContain('ENTREGA');
     expect(texto).toContain('Ana Souza');
     expect(texto).toContain('Rua das Brasas');
     expect(texto).toMatch(/Taxa de entrega\s+R\$ 5,00/);
-    expect(texto).toMatch(/TOTAL DO PEDIDO\s+R\$ 53,00/);
+    expect(texto).toMatch(/TOTAL\s+R\$ 53,00/);
   });
 
   it('cupom de BALCÃO identifica a retirada pelo nome', () => {
     const balcao = { ...pedido, tipo: 'BALCAO', clienteNome: 'Carlos' };
     const texto = montarLinhasCupom(balcao).join('\n');
-    expect(texto).toContain('BALCAO / RETIRADA');
+    expect(texto).toContain('RETIRADA');
     expect(texto).toContain('Carlos');
   });
 });
@@ -97,16 +90,16 @@ describe('PrinterService — pré-conta (conferência)', () => {
 
   it('é claramente identificada como conferência, não documento fiscal', () => {
     const texto = montarLinhasPreConta(conta).join('\n');
-    expect(texto).toContain('PRE-CONTA');
-    expect(texto).toContain('NAO E DOCUMENTO FISCAL');
+    expect(texto).toContain('Pré-conta');
+    expect(texto).toContain('Não é documento fiscal');
     expect(texto).toContain('Pagamento somente no caixa');
   });
 
   it('lista itens com preços congelados, taxa e total', () => {
     const texto = montarLinhasPreConta(conta).join('\n');
     expect(texto).toMatch(/2x Medalhão\s+R\$ 30,00/);
-    expect(texto).toMatch(/Taxa de servico 10%\s+R\$ 4,60/);
-    expect(texto).toMatch(/TOTAL A PAGAR\s+R\$ 50,60/);
+    expect(texto).toMatch(/Taxa de serviço 10%\s+R\$ 4,60/);
+    expect(texto).toMatch(/TOTAL\s+R\$ 50,60/);
   });
 
   it('agrupa o mesmo produto pedido em rodadas diferentes (3+2 = 5x)', () => {
@@ -143,8 +136,8 @@ describe('PrinterService — pré-conta (conferência)', () => {
 
   it('com pagamento parcial mostra o saldo restante', () => {
     const texto = montarLinhasPreConta({ ...conta, pago: 2000, saldoDevedor: 3060 }).join('\n');
-    expect(texto).toMatch(/Pago parcialmente\s+- R\$ 20,00/);
-    expect(texto).toMatch(/SALDO A PAGAR\s+R\$ 30,60/);
+    expect(texto).toMatch(/Já pago\s+- R\$ 20,00/);
+    expect(texto).toMatch(/FALTA\s+R\$ 30,60/);
   });
 
   it('nenhuma linha estoura as 48 colunas da bobina', () => {

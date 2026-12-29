@@ -66,6 +66,13 @@ Recuo do topo é sempre `var(--topo-seguro)` (definida em `index.css`), nunca
 ponta. Campo usa `text-base lg:text-sm`: abaixo de 16px o iPhone dá zoom
 sozinho. `ui/iphone.test.jsx` confere isso.
 
+## Cupom impresso
+
+O visual fica em `backend/src/services/cupomLayout.js` e vai pronto para o
+agente. Toda linha, **com os comandos de letra dentro**, cabe em 48 caracteres:
+a biblioteca do agente conta comando como letra e quebraria a linha no papel.
+Texto de cliente passa sempre pelos blocos do layout, que o limpam.
+
 ## Aviso no celular (Web Push)
 
 `avisosService` só envia para GERENTE ativo e nunca leva dado pessoal do

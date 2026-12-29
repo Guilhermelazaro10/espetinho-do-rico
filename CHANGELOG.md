@@ -19,6 +19,18 @@ aparelhos com aviso ligado. Passo a passo em `deploy/DEPLOY-1.8.0.md`.
   e o texto não leva nome, telefone nem endereço do cliente.
 - **Backup diário do banco** às 03:30, conferido, com as 30 últimas cópias.
 
+### Alterado
+- **Cupons redesenhados:** mesa, entrega ou retirada em tarja preta; itens e
+  observações da comanda com o dobro do tamanho; conta do cliente em letra alta,
+  com o preço de cada unidade e o total em destaque. A comanda de mesa não leva
+  mais endereço nem agradecimento. O PC do caixa não precisa ser atualizado.
+- **Logo do cupom sem riscos soltos** (`agente-impressao/logo.png`): só vale
+  depois de copiar o arquivo para o PC do caixa.
+
+### Segurança
+- Texto digitado no cardápio público não chega mais cru à impressora: caracteres
+  de controle poderiam virar comando, inclusive o de abrir a gaveta.
+
 ### Corrigido
 - **Telefone na retirada:** o número digitado pelo cliente era descartado. Agora
   é gravado, aparece no pedido e sai na comanda.
