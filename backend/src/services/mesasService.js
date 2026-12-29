@@ -3,6 +3,8 @@ const AppError = require('../errors/AppError');
 const auditoriaService = require('./auditoriaService');
 const printerService = require('./printerService');
 const { publicar } = require('../lib/eventos');
+const { lerChaveEnvio, erroChaveReutilizada } = require('../utils/chaveEnvio');
+const { naFilaDaConta, descartarParciaisAntigos } = require('./contaMesa');
 const {
   STATUS_MESA,
   STATUS_PEDIDO,
@@ -124,16 +126,39 @@ async function solicitarPreConta(id, usuario) {
  * aí as comandas viram "pago", os parciais liquidam e a mesa volta a LIVRE.
  * Tudo numa transação com guard de status (imune a dois caixas simultâneos).
  */
-async function registrarPagamento(mesaId, { forma, valor }, usuario) {
+async function registrarPagamento(mesaId, { forma, valor, chaveEnvio: chaveBruta }, usuario) {
   if (!FORMAS_PAGAMENTO.includes(forma)) {
     throw new AppError(`Forma de pagamento inválida. Use: ${FORMAS_PAGAMENTO.join(', ')}`);
   }
   if (!Number.isInteger(valor) || valor <= 0) {
     throw new AppError('Valor deve ser um inteiro em centavos maior que zero');
   }
+  const chaveEnvio = lerChaveEnvio(chaveBruta);
 
   const mesa = await prisma.mesa.findUnique({ where: { id: mesaId } });
   if (!mesa) throw new AppError('Mesa não encontrada', 404);
+
+  // Mesmo envio de novo (dois toques, resposta perdida): responde o que já foi
+  // lançado. Se a chave veio com outros dados, recusa em vez de engolir.
+  const anterior = chaveEnvio ? await prisma.pagamento.findUnique({ where: { chaveEnvio } }) : null;
+  if (anterior) {
+    const troco = valor - anterior.valor;
+    if (anterior.mesaId !== mesaId || anterior.forma !== forma || troco < 0 || (troco > 0 && forma !== 'dinheiro')) {
+      throw erroChaveReutilizada();
+    }
+    const { totalDevido, saldoDevedor } = anterior.liquidado
+      ? { totalDevido: 0, saldoDevedor: 0 }
+      : await calcularConta(prisma, mesa);
+    return {
+      totalDevido,
+      valorRecebido: valor,
+      valorAplicado: anterior.valor,
+      troco,
+      saldoDevedor,
+      liberada: anterior.liquidado,
+      repetido: true,
+    };
+  }
 
   const resultado = await prisma.$transaction(async (tx) => {
     const conta = await calcularConta(tx, mesa);
@@ -153,7 +178,7 @@ async function registrarPagamento(mesaId, { forma, valor }, usuario) {
     }
 
     await tx.pagamento.create({
-      data: { mesaId, forma, valor: valorLiquido, liquidado: false },
+      data: { mesaId, forma, valor: valorLiquido, liquidado: false, ...(chaveEnvio ? { chaveEnvio } : {}) },
     });
 
     const saldoDevedor = conta.saldoDevedor - valorLiquido;
@@ -236,6 +261,7 @@ async function transferirMesa(origemId, destinoId, usuario) {
   }
 
   await prisma.$transaction(async (tx) => {
+    await descartarParciaisAntigos(tx, destinoId);
     const { count } = await tx.pedido.updateMany({
       where: { mesaId: origemId, status: { in: STATUS_PEDIDO_EM_ABERTO } },
       data: { mesaId: destinoId },
@@ -303,6 +329,7 @@ async function transferirItem(itemId, mesaDestinoId, usuario) {
   });
 
   await prisma.$transaction(async (tx) => {
+    await descartarParciaisAntigos(tx, mesaDestinoId);
     if (restantes === 0) {
       // Único item: move a comanda inteira
       await tx.pedido.update({ where: { id: pedido.id }, data: { mesaId: mesaDestinoId } });
@@ -391,9 +418,9 @@ module.exports = {
   definirTaxa,
   obterConta,
   solicitarPreConta,
-  registrarPagamento,
-  transferirMesa,
-  transferirItem,
+  registrarPagamento: naFilaDaConta(registrarPagamento),
+  transferirMesa: naFilaDaConta(transferirMesa),
+  transferirItem: naFilaDaConta(transferirItem),
   criar,
   remover,
 };

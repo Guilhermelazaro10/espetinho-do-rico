@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import SidebarConta from './SidebarConta';
 
 // Fluxo de pagamento da mesa: quitar, dividir e parcial — em CENTAVOS exatos.
@@ -27,6 +27,7 @@ vi.mock('../lib/api', async (importOriginal) => {
 });
 
 import { api } from '../lib/api';
+import { confirmar } from '../lib/dialogos';
 
 const mesa = { id: 1, numero: 2, status: 'OCUPADA' };
 const sessaoGerente = { usuario: { nome: 'Rico', papel: 'GERENTE' } };
@@ -76,7 +77,30 @@ describe('SidebarConta — pagamento da mesa', () => {
     fireEvent.click(quitar);
 
     await waitFor(() =>
-      expect(api.mesas.pagar).toHaveBeenCalledWith(1, { forma: 'dinheiro', valor: 5000 })
+      expect(api.mesas.pagar).toHaveBeenCalledWith(1, expect.objectContaining({ forma: 'dinheiro', valor: 5000 }))
+    );
+  });
+
+  it('dois toques seguidos em Quitar mandam um pagamento só', async () => {
+    api.mesas.pagar.mockResolvedValue({ liberada: true, troco: 0 });
+    render(<SidebarConta mesa={mesa} aoFechar={() => {}} aoAtualizar={() => {}} sessao={sessaoGerente} />);
+    await screen.findByText(/Comanda #7/);
+    fireEvent.click(screen.getByRole('button', { name: 'Dinheiro' }));
+    const quitar = await screen.findByRole('button', { name: /quitar conta/i });
+    act(() => { quitar.click(); quitar.click(); }); // antes de o React redesenhar
+    await waitFor(() => expect(api.mesas.pagar).toHaveBeenCalled());
+    expect(api.mesas.pagar).toHaveBeenCalledTimes(1);
+    expect(api.mesas.pagar.mock.calls[0][1].chaveEnvio).toBeTruthy();
+  });
+
+  it('cancelar a última comanda com parcial pago diz quanto devolver', async () => {
+    api.pedidos.cancelar.mockResolvedValue({ estornoParciais: [{ forma: 'dinheiro', valor: 2000 }] });
+    render(<SidebarConta mesa={mesa} aoFechar={() => {}} aoAtualizar={() => {}} sessao={sessaoGerente} />);
+    fireEvent.click(await screen.findByRole('button', { name: /cancelar comanda 7/i }));
+    fireEvent.change(screen.getByPlaceholderText(/./, { selector: 'input[type="text"]' }), { target: { value: 'desistiu' } });
+    fireEvent.click(screen.getByRole('button', { name: /confirmar cancelamento|cancelar comanda$/i }));
+    await waitFor(() =>
+      expect(confirmar).toHaveBeenCalledWith(expect.objectContaining({ mensagem: expect.stringMatching(/20,00 em dinheiro/) }))
     );
   });
 
@@ -93,7 +117,7 @@ describe('SidebarConta — pagamento da mesa', () => {
     fireEvent.click(parcial);
 
     await waitFor(() =>
-      expect(api.mesas.pagar).toHaveBeenCalledWith(1, { forma: 'pix', valor: 2500 })
+      expect(api.mesas.pagar).toHaveBeenCalledWith(1, expect.objectContaining({ forma: 'pix', valor: 2500 }))
     );
   });
 

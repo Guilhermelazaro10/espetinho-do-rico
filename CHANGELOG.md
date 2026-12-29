@@ -4,6 +4,33 @@ Mudanças relevantes do PDV do Espetinho do Rico.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 versionamento em [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.6.0] — 2026-12-29
+
+Tem migration nova (`20261229120000_chave_envio`). O `atualizar.sh` agora faz e
+confere o backup do banco antes de aplicá-la.
+
+### Alterado
+- **Cardápio do cliente** com visual novo e a logo oficial em vetor.
+- **Tela de login** com a identidade do cardápio: logo oficial em destaque e
+  teclado maior. O jeito de entrar não mudou.
+
+### Corrigido
+- **Dependência `effect`** (só na ferramenta de migration) na versão sem a falha de
+  segurança GHSA-7589-6fvf-x4pw.
+- **Pagamento parcial de cliente que desistiu** não abate mais a conta do
+  próximo. Ao cancelar a última comanda, o sistema lança o estorno, registra na
+  auditoria e avisa quanto devolver.
+- **Valor digitado com ponto** ("12.50") é doze e cinquenta, não R$ 1.250,00.
+  Valor que não dá para entender mostra aviso em vez de virar R$ 0,00.
+- **Pedido do garçom sem rede** não some nem duplica. Se o servidor recusar,
+  fica na tela com o motivo, para tentar de novo ou descartar.
+- **Toque repetido** em pedido, venda, pagamento, sangria ou fechamento registra
+  uma vez só, inclusive quando a resposta se perde no wifi.
+- **PIN do gerente** não pode mais ser descoberto pela troca de PIN. Garçom usa
+  4 ou 5 dígitos; 6 é só do gerente. Há limite de trocas por hora.
+- **Limite de tentativas de login** segura também tentativas simultâneas, com
+  teto de 30 erros por hora por conexão.
+
 ## [1.5.0] — 2026-11-04
 
 Visual novo em todo o sistema, sem mudar onde ficam os botões nem o que eles

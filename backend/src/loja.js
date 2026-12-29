@@ -30,7 +30,9 @@ function bairros() {
 function parseDias() {
   return (process.env.LOJA_DIAS || '')
     .split(',')
-    .map((d) => Number(d.trim()))
+    .map((d) => d.trim())
+    .filter(Boolean) // Number('') é 0: sem isto, vazio virava "só domingo"
+    .map(Number)
     .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
 }
 
@@ -93,13 +95,12 @@ function dataLoja() {
 function proximaAbertura() {
   if (!ABERTURA || !FECHAMENTO) return null;
   const dias = parseDias();
-  if (!dias.length) return null;
   const { dia, minutos } = agoraLoja();
   const ini = hhmmParaMin(ABERTURA);
   const { ano, mes, diaMes } = dataLoja();
   for (let off = 0; off <= 7; off++) {
     const d = (dia + off) % 7;
-    if (!dias.includes(d)) continue;
+    if (dias.length && !dias.includes(d)) continue;
     if (off === 0 && minutos >= ini) continue; // hoje já passou da abertura
     if (off === 0) return { texto: `hoje às ${ABERTURA}` };
     const alvo = new Date(Date.UTC(ano, mes - 1, diaMes + off));

@@ -1,6 +1,6 @@
 {
   "name": "espetinho-do-rico",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "Sistema PDV - Espetinho do Rico",
   "main": "desktop/main.cjs",
@@ -76,5 +76,8 @@
     "electron": "^42.4.0",
     "electron-builder": "^26.15.2",
     "playwright": "1.64.1"
+  },
+  "overrides": {
+    "effect": "^3.22.6"
   }
 }

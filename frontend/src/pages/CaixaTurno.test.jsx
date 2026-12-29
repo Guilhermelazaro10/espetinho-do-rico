@@ -82,6 +82,7 @@ describe('CaixaTurno — sangria e suprimento', () => {
         tipo: 'sangria',
         valor: 5000,
         motivo: 'troco pro banco',
+        chaveEnvio: expect.any(String),
       })
     );
   });
@@ -125,6 +126,16 @@ describe('CaixaTurno — fechamento cego', () => {
     // e o resumo do último fechamento mostra a diferença
     await screen.findByText('Último fechamento');
     expect(screen.getByText('Faltou na gaveta')).toBeTruthy();
+  });
+
+  it('valor que não dá para entender NÃO fecha o caixa com zero', async () => {
+    api.caixa.atual.mockResolvedValue(caixaAberto);
+    render(<CaixaTurno sessao={sessao} aoSair={() => {}} />);
+    await screen.findByText('Caixa aberto');
+    fireEvent.change(screen.getByLabelText('Valor contado (R$)'), { target: { value: '1,234.56' } });
+    fireEvent.click(screen.getByRole('button', { name: /fechar caixa/i }));
+    await waitFor(() => expect(notificar.erro).toHaveBeenCalled());
+    expect(api.caixa.fechar).not.toHaveBeenCalled();
   });
 
   it('botão de fechar fica desabilitado sem contagem', async () => {

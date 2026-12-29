@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Edit3, Ellipsis, Eye, EyeOff, Plus, RefreshCw, RotateCcw, Save, Search } from 'lucide-react';
 import AppShell from '../components/AppShell';
-import { api, moeda, paraCentavos } from '../lib/api';
+import { api, lerCentavos, moeda } from '../lib/api';
 import { notificar } from '../ui/toast';
 import { confirmar } from '../lib/dialogos';
 import CampoBase from '../ui/Campo';
@@ -67,10 +67,15 @@ export default function Cardapio({ sessao, aoSair }) {
 
   async function salvar(e) {
     e.preventDefault();
+    const preco = lerCentavos(form.preco);
+    if (!preco) {
+      notificar.erro('Preço não entendido', 'Digite assim: 12,50');
+      return;
+    }
     const corpo = {
       nome: form.nome,
       categoria: form.categoria,
-      preco: paraCentavos(form.preco),
+      preco,
     };
     setSalvando(true);
     try {

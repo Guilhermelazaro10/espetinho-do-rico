@@ -26,13 +26,13 @@ router.post('/', async (req, res) => {
   const {
     tipo, mesaId, itens,
     clienteNome, clienteTelefone, clienteEndereco, taxaEntrega,
-    telefone, endereco, taxa,
+    telefone, endereco, taxa, chaveEnvio,
   } = req.body ?? {};
   res.status(201).json(
     await pedidosService.criar({
       tipo, mesaId, itens,
       clienteNome, clienteTelefone, clienteEndereco, taxaEntrega,
-      telefone, endereco, taxa,
+      telefone, endereco, taxa, chaveEnvio,
     }, req.usuario)
   );
 });
@@ -58,10 +58,13 @@ router.post('/:id/recusar', async (req, res) => {
 
 // Venda rápida no balcão: itens + forma de pagamento, sem cadastro de cliente
 router.post('/venda-rapida', somenteGerente, async (req, res) => {
-  const { itens, formaPagamento, valorRecebido, entregueNaHora } = req.body ?? {};
+  const { itens, formaPagamento, valorRecebido, entregueNaHora, chaveEnvio } = req.body ?? {};
   res
     .status(201)
-    .json(await pedidosService.vendaRapida({ itens, formaPagamento, valorRecebido, entregueNaHora }, req.usuario));
+    .json(await pedidosService.vendaRapida(
+      { itens, formaPagamento, valorRecebido, entregueNaHora, chaveEnvio },
+      req.usuario
+    ));
 });
 
 router.patch('/:id/pagamento', somenteGerente, async (req, res) => {

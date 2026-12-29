@@ -6,7 +6,9 @@ import {
 } from 'lucide-react';
 import { api, moeda } from '../lib/api';
 import { notificar, ToasterGlobal } from '../ui/toast';
-import { adicionarNaFila, listarFila, sincronizarFila } from '../lib/filaOffline';
+import { adicionarNaFila, listarFila, reativarNaFila, removerDaFila, sincronizarFila } from '../lib/filaOffline';
+import { criarEnvio } from '../lib/envio';
+import { confirmar } from '../lib/dialogos';
 import { useAtualizacaoAoVivo } from '../hooks/useAtualizacaoAoVivo';
 import { plural } from '../lib/plural';
 
@@ -24,7 +26,10 @@ export default function Garcom({ aoSair }) {
   const [carrinho, setCarrinho] = useState([]);
   const [comandaAberta, setComandaAberta] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const [tamanhoFila, setTamanhoFila] = useState(listarFila().length);
+  const [fila, setFila] = useState(listarFila);
+  const [envio] = useState(criarEnvio);
+  const tamanhoFila = fila.length;
+  const recusados = fila.filter((p) => p.recusado);
 
   const carregarCardapio = useCallback(() => {
     setErroCardapio(false);
@@ -51,12 +56,12 @@ export default function Garcom({ aoSair }) {
   const sincronizar = useCallback(async () => {
     if (listarFila().length === 0) return;
     const resultado = await sincronizarFila((p) => api.pedidos.criar(p));
-    setTamanhoFila(resultado.restantes);
+    setFila(listarFila());
     if (resultado.enviados > 0) {
       notificar.sucesso(plural(resultado.enviados, 'pedido enviado', 'pedidos enviados'), 'Fila sincronizada');
     }
-    if (resultado.descartados > 0) {
-      notificar.erro(plural(resultado.descartados, 'pedido rejeitado', 'pedidos rejeitados'), 'Confira com o caixa');
+    if (resultado.recusados > 0) {
+      notificar.erro(plural(resultado.recusados, 'pedido não entrou', 'pedidos não entraram'), 'Veja o motivo no topo da tela');
     }
   }, []);
 
@@ -143,9 +148,26 @@ export default function Garcom({ aoSair }) {
     trocarMesa();
   }
 
+  function tentarDeNovo(chave) {
+    reativarNaFila(chave);
+    setFila(listarFila());
+    sincronizar();
+  }
+
+  async function descartarDaFila(p) {
+    const ok = await confirmar({
+      titulo: `Descartar o pedido da mesa ${p.mesaNumero ?? ''}?`,
+      mensagem: 'Ele não foi para a cozinha. Descarte só se já lançou de novo ou se o cliente desistiu.',
+      confirmarRotulo: 'Descartar',
+      perigo: true,
+    });
+    if (!ok) return;
+    removerDaFila(p.chave);
+    setFila(listarFila());
+  }
+
   async function enviarPedido() {
-    if (enviando || carrinho.length === 0) return;
-    setEnviando(true);
+    if (carrinho.length === 0) return;
     const corpo = {
       mesaId: mesa.id,
       itens: carrinho.map((l) => ({
@@ -154,20 +176,31 @@ export default function Garcom({ aoSair }) {
         observacao: l.observacao.trim() || undefined,
       })),
     };
+    const chaveEnvio = envio.iniciar(corpo); // null = já tem um envio em curso
+    if (!chaveEnvio) return;
+    setEnviando(true);
     try {
-      await api.pedidos.criar(corpo);
+      await api.pedidos.criar({ ...corpo, chaveEnvio });
+      envio.concluir();
       notificar.sucesso(`Pedido da mesa ${mesa.numero} enviado`, `${plural(totalItens, 'item', 'itens')} · ${moeda(total)}`);
       limparComanda();
     } catch (e) {
       if (e.offline) {
-        adicionarNaFila(corpo);
-        setTamanhoFila(listarFila().length);
+        adicionarNaFila({
+          ...corpo,
+          chaveEnvio,
+          mesaNumero: mesa.numero,
+          resumo: carrinho.map((l) => `${l.quantidade}× ${l.produto.nome}`).join(', '),
+        });
+        envio.concluir();
+        setFila(listarFila());
         notificar.brasa(`Pedido da mesa ${mesa.numero} na fila`, 'Será enviado quando a rede voltar');
         limparComanda();
       } else {
         notificar.erro('Pedido não enviado', `${e.message} - os itens continuam na comanda`);
       }
     } finally {
+      envio.liberar();
       setEnviando(false);
     }
   }
@@ -227,6 +260,38 @@ export default function Garcom({ aoSair }) {
           </div>
         </div>
       </header>
+
+      {recusados.length > 0 && (
+        <section
+          role="alert"
+          aria-label="Pedidos que não entraram"
+          className="mx-auto w-full max-w-md space-y-2 px-3 pt-3"
+        >
+          {recusados.map((p) => (
+            <div key={p.chave} className="rounded-2xl bg-rico-light p-4 text-carvao">
+              <p className="text-base font-bold text-rico-red">
+                Pedido da mesa {p.mesaNumero ?? '?'} não entrou
+              </p>
+              <p className="mt-0.5 text-sm">{p.recusado}</p>
+              {p.resumo && <p className="mt-1 text-sm font-semibold">{p.resumo}</p>}
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => tentarDeNovo(p.chave)}
+                  className="min-h-11 rounded-xl bg-rico-red text-sm font-bold text-rico-light active:scale-[0.98]"
+                >
+                  Tentar de novo
+                </button>
+                <button
+                  onClick={() => descartarDaFila(p)}
+                  className="min-h-11 rounded-xl bg-carvao/10 text-sm font-bold text-carvao active:scale-[0.98]"
+                >
+                  Descartar
+                </button>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
 
       {etapa === 'mesa' ? (
         <TelaMesa

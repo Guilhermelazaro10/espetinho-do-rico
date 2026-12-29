@@ -1,0 +1,102 @@
+/* Entrada da equipe: mesma identidade do cardápio (vinho, vermelho e amarelo
+   da logo). Contraste: branco/verm 6,9 · tinta/claro 16+ · cinza/branco 6,3. */
+.login {
+  --verm: #ae1a26;
+  --vinho: #4a0703;
+  --ouro: #f7b80c;
+  --tinta: #2b0a06;
+  --claro: #f6f2ef;
+  --cinza: #6b5650;
+  --mola: cubic-bezier(0.22, 1, 0.36, 1);
+  --tecla: clamp(56px, 9.6svh, 104px);
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  min-height: 100svh;
+  background: var(--vinho);
+  color: var(--tinta);
+}
+.login-marca {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(28px, 6vh, 64px);
+  padding: 40px clamp(32px, 4.4vw, 88px);
+}
+.login-marca .logo-oficial { width: min(100%, 820px, 104svh); }
+.login-marca p { font: 400 clamp(32px, 3.6vw, 64px) / 1.05 'Alfa Slab One', serif; letter-spacing: -0.015em; color: #fff; }
+.login-painel { display: grid; align-content: center; justify-items: center; padding: 32px; background: #fff; }
+.login-caixa { width: 100%; max-width: clamp(432px, 29vw, 600px); }
+.login h1 { font: 400 clamp(32px, 3vw, 46px) / 1.05 'Alfa Slab One', serif; letter-spacing: -0.015em; }
+
+.login-pin { display: flex; align-items: center; min-height: 52px; margin: 10px 0 16px; font-size: 17px; line-height: 1.35; }
+.login-pin i { width: 22px; height: 22px; margin-right: 14px; border-radius: 50%; background: var(--verm); }
+.login-pin .dica { color: var(--cinza); }
+.login-pin [role='alert'] { font-weight: 700; color: var(--verm); }
+
+.login-teclas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.login button { touch-action: manipulation; user-select: none; }
+.login-teclas button {
+  display: grid;
+  place-items: center;
+  height: var(--tecla);
+  border-radius: 22px;
+  background: var(--claro);
+  font: 400 clamp(28px, 4svh, 36px) / 1 'Alfa Slab One', serif;
+  transition: background-color 0.18s, transform 0.14s var(--mola);
+}
+/* o toque responde na hora; só a volta é suave */
+.login-teclas button:active { background: var(--ouro); transform: scale(0.96); transition-duration: 0s, 0.1s; }
+.login-teclas .texto { font: 700 17px / 1 Inter, sans-serif; }
+.login-entrar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 64px;
+  margin-top: 14px;
+  border-radius: 99px;
+  background: var(--verm);
+  color: #fff;
+  font-size: 19px;
+  font-weight: 700;
+  transition: background-color 0.18s, transform 0.14s var(--mola);
+}
+.login-entrar:active:not(:disabled) { transform: scale(0.98); }
+.login-entrar:disabled { background: #e7dcd6; color: var(--cinza); cursor: default; }
+.login-servidor { display: block; min-height: 44px; margin: 10px auto 0; padding: 0 16px; font-weight: 600; color: var(--cinza); text-decoration: underline; text-underline-offset: 4px; }
+
+@media (hover: hover) {
+  .login-teclas button:hover:not(:active) { background: #ece4df; }
+  .login-entrar:hover:not(:disabled) { background: #86111b; }
+}
+
+/* Celular e tablet em pé: logo em cima, teclado embaixo, ao alcance do polegar */
+@media (max-width: 819px) and (orientation: portrait), (max-width: 599px) {
+  .login { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+  .login-marca { padding: calc(env(safe-area-inset-top, 0px) + 18px) 20px 18px; }
+  .login-marca .logo-oficial { width: min(84vw, 520px, 44svh); }
+  .login-marca p { display: none; }
+  .login-painel { padding: 24px 20px calc(env(safe-area-inset-bottom, 0px) + 20px); }
+  .login-pin { min-height: 44px; margin: 6px 0 12px; }
+}
+@media (max-height: 620px) {
+  .login-marca .logo-oficial { max-width: 38svh; }
+  .login { --tecla: clamp(46px, 11svh, 56px); }
+  .login-painel { padding-block: 14px; }
+  .login-pin { min-height: 36px; margin: 2px 0 6px; }
+  .login-teclas { gap: 8px; }
+  .login-teclas button { border-radius: 16px; font-size: 26px; }
+  .login-entrar { min-height: 50px; margin-top: 8px; }
+  .login h1 { font-size: 28px; }
+}
+/* deitado há largura de sobra: a logo volta ao tamanho cheio */
+@media (max-height: 620px) and (min-width: 600px) {
+  .login-marca .logo-oficial { max-width: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .login-marca .logo-oficial { animation: login-chega 0.6s var(--mola) backwards; }
+  .login-pin i { animation: login-ponto 0.16s var(--mola); }
+  @keyframes login-chega { from { opacity: 0; transform: scale(0.95); } }
+  @keyframes login-ponto { from { transform: scale(0.4); } }
+}

@@ -6,7 +6,8 @@ import {
 } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import { FaixaPendente, PedidoCard } from '../components/CardsDelivery';
-import { api, moeda, paraCentavos } from '../lib/api';
+import { api, lerCentavos, moeda, paraCentavos } from '../lib/api';
+import { criarEnvio } from '../lib/envio';
 import { ehGerente, TIPOS_PEDIDO } from '../lib/constantes';
 import { notificar } from '../ui/toast';
 import { pedirTexto, confirmar } from '../lib/dialogos';
@@ -42,6 +43,7 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
   const [pendentes, setPendentes] = useState([]);
   const [carrinho, setCarrinho] = useState([]);
   const [form, setForm] = useState(FORM_VAZIO);
+  const [envio] = useState(criarEnvio);
   const [carregando, setCarregando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [busca, setBusca] = useState('');
@@ -181,13 +183,23 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
   }
 
   async function criarPedido() {
-    if (enviando) return; // trava anti-duplo-toque
     if (carrinho.length === 0) {
       notificar.erro('Comanda vazia', 'Adicione ao menos um item');
       return;
     }
+    // Valor que não dá para entender não vira R$ 0,00 calado
+    const campos = rapida
+      ? [form.pagamento === 'dinheiro' && ['Valor recebido', form.recebido]]
+      : [
+          aba === TIPOS_PEDIDO.DELIVERY && ['Taxa de entrega', form.taxaEntrega],
+          form.pagamento === 'dinheiro' && ['Troco para', form.troco],
+        ];
+    const invalido = campos.find((c) => c && c[1].trim() && lerCentavos(c[1]) == null);
+    if (invalido) {
+      notificar.erro(`${invalido[0]}: valor não entendido`, 'Digite assim: 12,50');
+      return;
+    }
     if (rapida) return finalizarVendaRapida();
-    setEnviando(true);
     const corpo = {
       tipo: aba,
       clienteNome: form.clienteNome,
@@ -207,9 +219,13 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
           }
         : {}),
     };
+    const chaveEnvio = envio.iniciar(corpo); // null = já tem um envio em curso
+    if (!chaveEnvio) return;
+    setEnviando(true);
     try {
-      await api.pedidos.criar(corpo);
-      notificar.sucesso('Pedido enviado', `${aba === TIPOS_PEDIDO.DELIVERY ? 'Delivery' : 'Balcão'} ${moeda(total)}`);
+      const r = await api.pedidos.criar({ ...corpo, chaveEnvio });
+      envio.concluir();
+      notificar.sucesso(r?.repetido ? 'Este pedido já tinha entrado' : 'Pedido enviado', `${aba === TIPOS_PEDIDO.DELIVERY ? 'Delivery' : 'Balcão'} ${moeda(total)}`);
       setCarrinho([]);
       setCarrinhoAberto(false);
       setForm(FORM_VAZIO);
@@ -217,6 +233,7 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
     } catch (e) {
       notificar.erro('Pedido não enviado', e.message);
     } finally {
+      envio.liberar();
       setEnviando(false);
     }
   }
@@ -230,20 +247,24 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
       notificar.erro('Valor recebido menor que o total', `Faltam ${moeda(total - recebido)}`);
       return;
     }
+    const corpo = {
+      formaPagamento: form.pagamento,
+      valorRecebido: recebido ?? undefined,
+      entregueNaHora: form.entregueNaHora,
+      itens: carrinho.map((item) => ({
+        produtoId: item.produto.id,
+        quantidade: item.quantidade,
+        observacao: item.observacao?.trim() || undefined,
+      })),
+    };
+    const chaveEnvio = envio.iniciar(corpo);
+    if (!chaveEnvio) return;
     setEnviando(true);
     try {
-      const venda = await api.pedidos.vendaRapida({
-        formaPagamento: form.pagamento,
-        valorRecebido: recebido ?? undefined,
-        entregueNaHora: form.entregueNaHora,
-        itens: carrinho.map((item) => ({
-          produtoId: item.produto.id,
-          quantidade: item.quantidade,
-          observacao: item.observacao?.trim() || undefined,
-        })),
-      });
+      const venda = await api.pedidos.vendaRapida({ ...corpo, chaveEnvio });
+      envio.concluir();
       notificar.sucesso(
-        `Venda #${venda.id} paga · ${moeda(venda.total)}`,
+        `Venda #${venda.id} ${venda.repetido ? 'já estava registrada' : 'paga'} · ${moeda(venda.total)}`,
         venda.troco > 0 ? `TROCO: ${moeda(venda.troco)}` : form.entregueNaHora ? 'Entregue' : 'Comanda enviada pra chapa'
       );
       setCarrinho([]);
@@ -255,6 +276,7 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
     } catch (e) {
       notificar.erro('Venda não registrada', e.message);
     } finally {
+      envio.liberar();
       setEnviando(false);
     }
   }

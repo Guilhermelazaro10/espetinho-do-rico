@@ -40,9 +40,9 @@ router.patch('/:id/status', async (req, res) => {
 
 // Dinheiro: EXCLUSIVO do gerente (pagamentos parciais até zerar o saldo)
 router.post('/:id/pagamentos', somenteGerente, async (req, res) => {
-  const { forma, valor } = req.body ?? {};
+  const { forma, valor, chaveEnvio } = req.body ?? {};
   res.json(
-    await mesasService.registrarPagamento(parseId(req.params.id), { forma, valor }, req.usuario)
+    await mesasService.registrarPagamento(parseId(req.params.id), { forma, valor, chaveEnvio }, req.usuario)
   );
 });
 

@@ -11,6 +11,7 @@ jest.mock('../src/lib/prisma', () => ({
     count: jest.fn(),
   },
   itemPedido: { delete: jest.fn(), findMany: jest.fn(), update: jest.fn() },
+  pagamento: { findMany: jest.fn().mockResolvedValue([]) },
   auditoria: { create: jest.fn() },
   $transaction: jest.fn(),
 }));

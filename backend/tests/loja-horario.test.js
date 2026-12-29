@@ -69,3 +69,21 @@ describe('fuso da loja', () => {
     expect(fonte).not.toContain('America/Sao_Paulo');
   });
 });
+
+// loja.js documenta: LOJA_DIAS vazio = todos os dias. Number('') é 0, e por
+// isso o vazio virava "só domingo".
+describe('LOJA_DIAS vazio abre todos os dias', () => {
+  const env = { LOJA_DIAS: '', LOJA_ABERTURA: '17:00', LOJA_FECHAMENTO: '23:30' };
+
+  it('abre numa terça dentro do horário', () => {
+    jest.setSystemTime(new Date('2026-12-29T22:00:00Z')); // terça, 19h na loja
+    expect(carregarLoja(env).statusHorario()).toEqual({ aberto: true, texto: '17:00 às 23:30' });
+  });
+
+  it('fechada, informa a próxima abertura', () => {
+    jest.setSystemTime(new Date('2026-12-29T15:00:00Z')); // terça, 12h
+    expect(carregarLoja(env).proximaAbertura()).toEqual({ texto: 'hoje às 17:00' });
+    jest.setSystemTime(new Date('2026-12-30T02:45:00Z')); // terça, 23h45
+    expect(carregarLoja(env).proximaAbertura()).toEqual({ texto: 'qua, 30/12 às 17:00' });
+  });
+});

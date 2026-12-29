@@ -104,12 +104,14 @@ export default function DialogosGlobais() {
         )}
 
         <div className="mt-6 flex gap-2 bg-creme/50 px-6 py-4">
-          <button
-            onClick={cancelar}
-            className="flex-1 rounded-xl bg-carvao/8 py-3 text-sm font-bold text-carvao-claro transition hover:bg-carvao/15"
-          >
-            {opcoes.cancelarRotulo ?? 'Cancelar'}
-          </button>
+          {!opcoes.soAviso && (
+            <button
+              onClick={cancelar}
+              className="flex-1 rounded-xl bg-carvao/8 py-3 text-sm font-bold text-carvao-claro transition hover:bg-carvao/15"
+            >
+              {opcoes.cancelarRotulo ?? 'Cancelar'}
+            </button>
+          )}
           <button
             onClick={confirmar}
             className={`flex-1 rounded-xl py-3 text-sm font-bold text-rico-light shadow-suave transition hover:-translate-y-0.5 active:translate-y-0 ${

@@ -3,9 +3,10 @@ const AppError = require('../errors/AppError');
 const auditoriaService = require('./auditoriaService');
 const printerService = require('./printerService');
 const { criarMutex } = require('../lib/mutex');
+const { lerChaveEnvio, erroChaveReutilizada } = require('../utils/chaveEnvio');
 
-// Serializa a abertura de caixa (checa-depois-cria não é atômico no banco)
-const exclusivoAbertura = criarMutex();
+// Serializa abrir, movimentar e fechar (checa-depois-grava não é atômico no banco)
+const exclusivoCaixa = criarMutex();
 
 /*
  * Turno de caixa (gaveta física). Apenas pagamentos em DINHEIRO entram na
@@ -34,7 +35,7 @@ async function abrir({ fundoAbertura }, usuario) {
 
   // Mutex: garante que a checagem "já existe aberto?" + criação rodem sem
   // intercalação entre requisições concorrentes (corrida que abria N caixas).
-  const caixa = await exclusivoAbertura(async () => {
+  const caixa = await exclusivoCaixa(async () => {
     if (await prisma.caixa.findFirst({ where: { status: 'aberto' } })) {
       throw new AppError('Já existe um caixa aberto', 409);
     }
@@ -51,7 +52,7 @@ async function abrir({ fundoAbertura }, usuario) {
   return caixa;
 }
 
-async function registrarMovimento({ tipo, valor, motivo }, usuario) {
+async function registrarMovimento({ tipo, valor, motivo, chaveEnvio: chaveBruta }, usuario) {
   if (!TIPOS_MOVIMENTO.includes(tipo)) {
     throw new AppError(`Tipo inválido. Use: ${TIPOS_MOVIMENTO.join(', ')}`);
   }
@@ -61,11 +62,20 @@ async function registrarMovimento({ tipo, valor, motivo }, usuario) {
   if (typeof motivo !== 'string' || motivo.trim().length < 3) {
     throw new AppError('Informe o motivo (mínimo 3 caracteres)');
   }
+  const chaveEnvio = lerChaveEnvio(chaveBruta);
+  const anterior = chaveEnvio ? await prisma.movimentoCaixa.findUnique({ where: { chaveEnvio } }) : null;
+  if (anterior) {
+    if (anterior.tipo !== tipo || anterior.valor !== valor) throw erroChaveReutilizada();
+    return { ...anterior, repetido: true };
+  }
   const caixa = await prisma.caixa.findFirst({ where: { status: 'aberto' } });
   if (!caixa) throw new AppError('Nenhum caixa aberto', 409);
 
   const movimento = await prisma.movimentoCaixa.create({
-    data: { caixaId: caixa.id, tipo, valor, motivo: motivo.trim(), por: quem(usuario) },
+    data: {
+      caixaId: caixa.id, tipo, valor, motivo: motivo.trim(), por: quem(usuario),
+      ...(chaveEnvio ? { chaveEnvio } : {}),
+    },
   });
   auditoriaService.registrar(
     usuario,
@@ -152,4 +162,9 @@ async function fechar({ valorContado, observacao }, usuario) {
   return { caixa: fechado, resumo: resumoCompleto };
 }
 
-module.exports = { statusAtual, abrir, registrarMovimento, fechar };
+module.exports = {
+  statusAtual,
+  abrir,
+  registrarMovimento: (...args) => exclusivoCaixa(() => registrarMovimento(...args)),
+  fechar: (...args) => exclusivoCaixa(() => fechar(...args)),
+};

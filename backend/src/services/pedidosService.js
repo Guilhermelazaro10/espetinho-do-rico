@@ -5,6 +5,14 @@ const printerService = require('./printerService');
 const auditoriaService = require('./auditoriaService');
 const { publicar } = require('../lib/eventos');
 const { LIMITES_TEXTO, exigirTextoAte } = require('../utils/limiteTexto');
+const { lerChaveEnvio, erroChaveReutilizada } = require('../utils/chaveEnvio');
+const {
+  naFilaDaConta,
+  comandasAbertas,
+  estornarParciais,
+  descartarParciaisAntigos,
+  textoEstorno,
+} = require('./contaMesa');
 const {
   STATUS_MESA,
   TIPOS_PEDIDO,
@@ -142,10 +150,24 @@ function itensParaCriar(itens, precoPorId) {
   }));
 }
 
+// Mesmo envio chegando de novo: devolve o pedido que já existe, sem gravar,
+// imprimir nem lançar no caixa outra vez.
+async function pedidoJaEnviado(chaveEnvio, tipo, mesaId) {
+  if (!chaveEnvio) return null;
+  const pedido = await prisma.pedido.findUnique({ where: { chaveEnvio }, include: INCLUDE_COMPLETO });
+  if (!pedido) return null;
+  // A conta pode ter mudado de mesa depois do 1º envio: só o tipo é conferido
+  if (pedido.tipo !== tipo || (mesaId == null) !== (pedido.mesaId == null)) throw erroChaveReutilizada();
+  return { ...pedido, repetido: true };
+}
+
 async function criar(dados, usuario) {
   const cabecalho = validarCabecalho(dados ?? {});
   validarItens(dados.itens);
   const { itens } = dados;
+  const chaveEnvio = lerChaveEnvio(dados.chaveEnvio);
+  const jaEnviado = await pedidoJaEnviado(chaveEnvio, cabecalho.tipo, cabecalho.mesaId);
+  if (jaEnviado) return jaEnviado;
 
   if (cabecalho.tipo === TIPOS_PEDIDO.MESA) {
     const mesa = await prisma.mesa.findUnique({ where: { id: cabecalho.mesaId } });
@@ -187,9 +209,13 @@ async function criar(dados, usuario) {
 
   // Quem lançou: snapshot do nome (comanda mostra o garçom); online = 'Online'.
   extras.criadoPor = ehOnline ? 'Online' : usuario?.nome ?? null;
+  if (chaveEnvio) extras.chaveEnvio = chaveEnvio;
+
+  let parciaisAntigos = 0;
 
   const pedido = await prisma.$transaction(async (tx) => {
     if (cabecalho.mesaId) {
+      parciaisAntigos = await descartarParciaisAntigos(tx, cabecalho.mesaId);
       await tx.mesa.update({
         where: { id: cabecalho.mesaId },
         data: { status: STATUS_MESA.OCUPADA },
@@ -205,6 +231,14 @@ async function criar(dados, usuario) {
       include: INCLUDE_COMPLETO,
     });
   });
+
+  if (parciaisAntigos > 0) {
+    auditoriaService.registrar(
+      usuario,
+      'parcial_antigo_descartado',
+      `${parciaisAntigos} pagamento(s) parcial(is) de conta anterior não abateram o pedido #${pedido.id}`
+    );
+  }
 
   // Online aguarda aceitação (só imprime no "Aceitar"); o resto imprime já.
   if (!ehOnline) printerService.dispararImpressao(pedido);
@@ -236,6 +270,12 @@ async function vendaRapida(dados, usuario) {
   if (typeof entregueNaHora !== 'boolean') {
     throw new AppError('entregueNaHora deve ser true ou false');
   }
+  const chaveEnvio = lerChaveEnvio(dados.chaveEnvio);
+  const jaEnviado = await pedidoJaEnviado(chaveEnvio, TIPOS_PEDIDO.BALCAO, null);
+  if (jaEnviado) {
+    if (!jaEnviado.pagoAntecipado || jaEnviado.formaPagamento !== formaPagamento) throw erroChaveReutilizada();
+    return { ...jaEnviado, troco: jaEnviado.trocoPara ? jaEnviado.trocoPara - jaEnviado.total : 0 };
+  }
 
   const { precoPorId, totalItens: total } = await precificar(itens);
 
@@ -260,6 +300,7 @@ async function vendaRapida(dados, usuario) {
         trocoPara,
         pagoAntecipado: true,
         criadoPor: usuario?.nome ?? null,
+        ...(chaveEnvio ? { chaveEnvio } : {}),
         itens: { create: itensParaCriar(itens, precoPorId) },
       },
       include: INCLUDE_COMPLETO,
@@ -427,6 +468,16 @@ async function pagarPedido(id, formaPagamento, usuario) {
   return pago;
 }
 
+function registrarEstornoParciais(usuario, pedido, estornos) {
+  if (estornos.length === 0) return;
+  auditoriaService.registrar(
+    usuario,
+    'estorno_parcial',
+    `Mesa ${pedido.mesa?.numero ?? pedido.mesaId}: conta sem consumo após a comanda #${pedido.id} — devolver ${textoEstorno(estornos)}`
+  );
+  publicar('pagamento', { mesaId: pedido.mesaId });
+}
+
 /**
  * Cancela uma comanda inteira, com motivo obrigatório — exclusivo do GERENTE.
  */
@@ -436,6 +487,7 @@ async function cancelar(id, motivo, usuario) {
   }
   exigirTextoAte(motivo, LIMITES_TEXTO.motivo, 'Motivo');
   const pedido = await buscarPorId(id);
+  let estornoParciais = [];
 
   const cancelado = await prisma.$transaction(async (tx) => {
     const { count } = await tx.pedido.updateMany({
@@ -454,10 +506,8 @@ async function cancelar(id, motivo, usuario) {
       });
     }
     if (pedido.mesaId) {
-      const abertosNaMesa = await tx.pedido.count({
-        where: { mesaId: pedido.mesaId, status: { in: STATUS_PEDIDO_EM_ABERTO } },
-      });
-      if (abertosNaMesa === 0) {
+      if ((await comandasAbertas(tx, pedido.mesaId)) === 0) {
+        estornoParciais = await estornarParciais(tx, pedido.mesaId);
         await tx.mesa.update({
           where: { id: pedido.mesaId },
           data: { status: STATUS_MESA.LIVRE, taxaAtiva: false },
@@ -475,9 +525,10 @@ async function cancelar(id, motivo, usuario) {
         ? ` — estorno de R$ ${(pedido.total / 100).toFixed(2)} via ${pedido.formaPagamento}`
         : '')
   );
+  registrarEstornoParciais(usuario, pedido, estornoParciais);
   if (pedido.pagoAntecipado) publicar('pagamento', { pedidoId: id });
   publicar('cancelamento', { mesaId: pedido.mesaId });
-  return cancelado;
+  return { ...cancelado, estornoParciais };
 }
 
 /**
@@ -536,6 +587,7 @@ async function removerItem(pedidoId, itemId, usuario, quantidade) {
     return atualizado;
   }
 
+  let estornoParciais = [];
   const atualizado = await prisma.$transaction(async (tx) => {
     await tx.itemPedido.delete({ where: { id: itemId } });
     const restantes = await tx.itemPedido.findMany({ where: { pedidoId } });
@@ -549,10 +601,8 @@ async function removerItem(pedidoId, itemId, usuario, quantidade) {
         motivoCancelamento: 'todos os itens removidos',
       });
       if (pedido.mesaId) {
-        const abertosNaMesa = await tx.pedido.count({
-          where: { mesaId: pedido.mesaId, status: { in: STATUS_PEDIDO_EM_ABERTO } },
-        });
-        if (abertosNaMesa === 0) {
+        if ((await comandasAbertas(tx, pedido.mesaId)) === 0) {
+          estornoParciais = await estornarParciais(tx, pedido.mesaId);
           await tx.mesa.update({
             where: { id: pedido.mesaId },
             data: { status: STATUS_MESA.LIVRE, taxaAtiva: false },
@@ -570,8 +620,9 @@ async function removerItem(pedidoId, itemId, usuario, quantidade) {
     'remocao_item',
     `Item "${item.produto.nome}" x${item.quantidade} removido da comanda #${pedidoId}`
   );
+  registrarEstornoParciais(usuario, pedido, estornoParciais);
   publicar('pedido_alterado', { mesaId: pedido.mesaId });
-  return atualizado;
+  return { ...atualizado, estornoParciais };
 }
 
 async function reimprimir(id) {
@@ -583,13 +634,13 @@ async function reimprimir(id) {
 module.exports = {
   listar,
   buscarPorId,
-  criar,
+  criar: naFilaDaConta(criar),
   atualizarStatus,
-  pagarPedido,
-  cancelar,
-  removerItem,
+  pagarPedido: naFilaDaConta(pagarPedido),
+  cancelar: naFilaDaConta(cancelar),
+  removerItem: naFilaDaConta(removerItem),
   reimprimir,
-  vendaRapida,
+  vendaRapida: naFilaDaConta(vendaRapida),
   aceitar,
   recusar,
   statusPublico,

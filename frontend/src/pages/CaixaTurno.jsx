@@ -4,7 +4,8 @@ import {
   LockKeyhole, Unlock, RefreshCw, Loader2, Scale,
 } from 'lucide-react';
 import AppShell from '../components/AppShell';
-import { api, moeda, paraCentavos } from '../lib/api';
+import { api, lerCentavos, moeda } from '../lib/api';
+import { criarEnvio } from '../lib/envio';
 import { dataHoraLoja } from '../lib/datas';
 import { notificar } from '../ui/toast';
 import { plural } from '../lib/plural';
@@ -26,6 +27,7 @@ export default function CaixaTurno({ sessao, aoSair }) {
   const [contado, setContado] = useState('');
   const [obs, setObs] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  const [envio] = useState(criarEnvio);
   const [ultimoFechamento, setUltimoFechamento] = useState(null);
 
   const recarregar = useCallback(async () => {
@@ -46,47 +48,61 @@ export default function CaixaTurno({ sessao, aoSair }) {
   const caixa = dados?.caixa ?? null;
   const resumo = dados?.resumo ?? null;
 
+  // Valor que não dá para entender não vira R$ 0,00 calado (fecharia com falta)
+  function valorDigitado(texto, campo) {
+    const valor = lerCentavos(texto);
+    if (valor == null) notificar.erro(`${campo}: valor não entendido`, 'Digite assim: 1.250,00');
+    return valor;
+  }
+
   async function abrir() {
-    if (ocupado) return;
+    const valor = valorDigitado(fundo, 'Fundo de troco');
+    if (valor == null || !envio.iniciar()) return;
     setOcupado(true);
     try {
-      await api.caixa.abrir(paraCentavos(fundo));
-      notificar.sucesso('Caixa aberto', `Fundo de troco ${moeda(paraCentavos(fundo))}`);
+      await api.caixa.abrir(valor);
+      notificar.sucesso('Caixa aberto', `Fundo de troco ${moeda(valor)}`);
       setUltimoFechamento(null);
       await recarregar();
     } catch (e) {
       notificar.erro('Não foi possível abrir', e.message);
     } finally {
+      envio.liberar();
       setOcupado(false);
     }
   }
 
   async function registrarMovimento() {
-    if (ocupado) return;
-    const valor = paraCentavos(mov.valor);
-    if (valor <= 0 || mov.motivo.trim().length < 3) {
+    const valor = lerCentavos(mov.valor);
+    if (!valor || mov.motivo.trim().length < 3) {
       notificar.erro('Dados incompletos', 'Informe valor e motivo (mínimo 3 letras)');
       return;
     }
+    const corpo = { tipo: mov.tipo, valor, motivo: mov.motivo.trim() };
+    const chaveEnvio = envio.iniciar(corpo); // null = já tem um envio em curso
+    if (!chaveEnvio) return;
     setOcupado(true);
     try {
-      await api.caixa.movimento({ tipo: mov.tipo, valor, motivo: mov.motivo.trim() });
+      await api.caixa.movimento({ ...corpo, chaveEnvio });
+      envio.concluir();
       notificar.sucesso(mov.tipo === 'sangria' ? 'Sangria registrada' : 'Suprimento registrado', moeda(valor));
       setMov({ tipo: mov.tipo, valor: '', motivo: '' });
       await recarregar();
     } catch (e) {
       notificar.erro('Movimento recusado', e.message);
     } finally {
+      envio.liberar();
       setOcupado(false);
     }
   }
 
   async function fechar() {
-    if (ocupado) return;
+    const valorContado = valorDigitado(contado, 'Valor contado');
+    if (valorContado == null || !envio.iniciar()) return;
     setOcupado(true);
     try {
       const resultado = await api.caixa.fechar({
-        valorContado: paraCentavos(contado),
+        valorContado,
         observacao: obs.trim() || undefined,
       });
       const dif = resultado.resumo.diferenca;
@@ -100,6 +116,7 @@ export default function CaixaTurno({ sessao, aoSair }) {
     } catch (e) {
       notificar.erro('Não foi possível fechar', e.message);
     } finally {
+      envio.liberar();
       setOcupado(false);
     }
   }

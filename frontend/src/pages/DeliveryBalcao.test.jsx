@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import DeliveryBalcao from './DeliveryBalcao';
 
 // Venda rápida (só itens + pagamento) e pausa do delivery.
@@ -68,6 +68,18 @@ describe('Venda rápida', () => {
       itens: [{ produtoId: 1, quantidade: 2 }],
     });
     expect(notificar.sucesso).toHaveBeenCalledWith(expect.any(String), expect.stringMatching(/TROCO/));
+  });
+
+  it('dois toques em Receber registram uma venda só', async () => {
+    api.pedidos.vendaRapida.mockResolvedValue({ id: 77, total: 1200, troco: 0 });
+    render(<DeliveryBalcao sessao={gerente} aoSair={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /venda rápida/i }));
+    fireEvent.click(await screen.findByText('Espeto de Carne'));
+    fireEvent.click(screen.getByRole('button', { name: /pix/i }));
+    const receber = screen.getByRole('button', { name: /receber/i });
+    act(() => { receber.click(); receber.click(); });
+    await waitFor(() => expect(api.pedidos.vendaRapida).toHaveBeenCalled());
+    expect(api.pedidos.vendaRapida).toHaveBeenCalledTimes(1);
   });
 
   it('não envia sem forma de pagamento', async () => {

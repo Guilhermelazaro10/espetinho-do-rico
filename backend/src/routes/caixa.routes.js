@@ -16,8 +16,8 @@ router.post('/abrir', async (req, res) => {
 });
 
 router.post('/movimento', async (req, res) => {
-  const { tipo, valor, motivo } = req.body ?? {};
-  res.status(201).json(await caixaService.registrarMovimento({ tipo, valor, motivo }, req.usuario));
+  const { tipo, valor, motivo, chaveEnvio } = req.body ?? {};
+  res.status(201).json(await caixaService.registrarMovimento({ tipo, valor, motivo, chaveEnvio }, req.usuario));
 });
 
 router.post('/fechar', async (req, res) => {

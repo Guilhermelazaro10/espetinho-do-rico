@@ -1,0 +1,288 @@
+/* ============================================================
+   Tela do CLIENTE (/cardapio). A marca é a logo oficial, sempre inteira e
+   nas cores dela; a página usa o vermelho, o vinho e o amarelo da logo.
+   Tudo aqui é escopado em body.tema-pedir: o PDV não muda.
+   ============================================================ */
+
+/* Reaproveita os componentes do sistema (Sheet, Campo, botões) trocando só os
+   tokens. Contraste: branco/verm 6,9 · tinta/ouro 10+ · cinza/branco 6,3. */
+body.tema-pedir {
+  --verm: #ae1a26;
+  --vinho: #4a0703;
+  --ouro: #f7b80c;
+  --tinta: #2b0a06;
+  --claro: #f6f2ef;
+  --cinza: #6b5650;
+  --color-rico-red: var(--verm);
+  --color-vinho-profundo: #86111b;
+  --color-creme: #fff;
+  --color-creme-escuro: #efe8e4;
+  --color-carvao: var(--tinta);
+  --color-carvao-suave: var(--cinza);
+  --color-carvao-profundo: var(--vinho);
+  --color-rico-wood: #a08c85;
+  --font-display: 'Alfa Slab One', serif;
+  --m: clamp(16px, 3vw, 48px);
+  --mola: cubic-bezier(0.22, 1, 0.36, 1);
+  background: #fff;
+  overflow-x: clip;
+}
+
+.pedir {
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--tinta);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 64px);
+}
+.pedir.com-sacola { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 144px); }
+.pedir h1, .pedir h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.pedir button { transition: transform 0.14s var(--mola), background-color 0.16s; touch-action: manipulation; }
+.pedir button:active:not(:disabled) { transform: scale(0.97); }
+.pedir .escuro :focus-visible { outline-color: #fff; }
+.pedir .amarelo :focus-visible { outline-color: var(--tinta); }
+
+/* ---- topo ---- */
+.pedir-topo {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--verm);
+  color: #fff;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.pedir-topo-linha { display: flex; align-items: center; gap: 28px; min-height: 76px; padding: 0 var(--m); }
+.pedir-marca { display: block; flex: none; width: 108px; transition: opacity 0.25s, margin 0.35s var(--mola); }
+.pedir-marca.oculta { opacity: 0; visibility: hidden; margin-right: -136px; }
+.logo-oficial { display: block; width: 100%; height: auto; }
+.pedir-status { font-weight: 600; font-size: 16px; line-height: 1.3; }
+.pedir-cats { display: flex; gap: 6px; margin-left: auto; }
+.pedir-cats button { min-height: 48px; padding: 0 14px; font-weight: 600; white-space: nowrap; border-radius: 99px; }
+.pedir-cats [aria-current] { color: var(--ouro); }
+.pedir-links { display: flex; gap: 6px; }
+.pedir-links button { min-height: 48px; padding: 0 14px; font-weight: 600; white-space: nowrap; }
+.pedir-sacola {
+  min-height: 50px;
+  padding: 0 24px;
+  border-radius: 99px;
+  background: var(--ouro);
+  color: var(--tinta);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ---- abertura ---- */
+.pedir-abertura {
+  background: var(--vinho);
+  color: #fff;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: clamp(24px, 4vh, 48px) clamp(32px, 4.4vw, 88px);
+  min-height: min(calc(100svh - 76px), 900px);
+  padding: 0 var(--m) clamp(24px, 4vh, 48px);
+}
+.pedir-placa { grid-column: 2; grid-row: 1; width: min(100%, 860px, 104vh); justify-self: center; padding-top: clamp(24px, 4vh, 48px); }
+.pedir-boas { grid-column: 1; grid-row: 1; padding-top: clamp(24px, 4vh, 48px); }
+.pedir-boas h1 { font-size: clamp(34px, 4.5vw, 84px); line-height: 1.04; }
+.pedir-boas h1 span { display: block; white-space: nowrap; }
+.pedir-boas p { margin-top: 22px; max-width: 40ch; font-size: 20px; }
+.pedir-jeito { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 14px; }
+.pedir-jeito button {
+  min-width: 0;
+  min-height: 104px;
+  padding: 18px 28px;
+  border-radius: 24px;
+  background: #fff;
+  color: var(--tinta);
+  text-align: left;
+  line-height: 1.35;
+  font-size: 16px;
+}
+.pedir-jeito b { display: block; font: 400 clamp(20px, 1.9vw, 28px) / 1.15 var(--font-display); margin-bottom: 4px; }
+.pedir-jeito .de-novo { background: var(--ouro); }
+.pedir-jeito .de-novo span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pedir-jeito button:disabled { background: #6a3a34; color: #fff; cursor: not-allowed; }
+
+/* ---- seções ---- */
+.pedir-sec { padding: clamp(56px, 7.5vw, 116px) var(--m); scroll-margin-top: 60px; }
+.pedir-cab { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: clamp(28px, 4vw, 60px); }
+.pedir-sec h2, .pedir-pe h2 { font-size: clamp(42px, 6vw, 92px); line-height: 1; }
+.pedir-busca {
+  width: min(340px, 100%);
+  min-height: 54px;
+  padding: 0 24px;
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background: var(--claro);
+  color: var(--tinta);
+}
+.pedir-busca:focus { outline: 0; border-color: var(--verm); }
+.pedir-sec.amarelo { background: var(--ouro); }
+.pedir-sec.vinho { background: var(--vinho); color: #fff; }
+
+.pedir-faixa { display: grid; grid-template-columns: minmax(210px, 3fr) 9fr; gap: 24px; align-items: center; }
+.pedir-faixa + .pedir-faixa { margin-top: 40px; }
+.pedir-preco {
+  font: 400 clamp(72px, 8.4vw, 128px) / 0.86 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--verm);
+  white-space: nowrap;
+  align-self: start;
+}
+.pedir-preco small { font-size: 0.3em; vertical-align: 1.35em; margin-right: 0.2em; letter-spacing: 0; }
+.pedir-preco sup { font-size: 0.36em; vertical-align: 1.05em; margin-left: 0.14em; letter-spacing: 0; }
+.pedir-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.pedir-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 92px;
+  padding: 12px 16px 12px 26px;
+  border-radius: 22px;
+  background: var(--claro);
+  transition: background-color 0.2s;
+}
+.pedir-item.na-sacola { background: var(--ouro); }
+.pedir-item .nome { flex: 1; min-width: 0; font-weight: 700; font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; }
+.pedir-item img { width: 68px; height: 68px; border-radius: 14px; object-fit: cover; margin-left: -12px; }
+.pedir-item.sozinho { grid-column: 1 / -1; }
+.pedir-item.sozinho .nome { font: 400 clamp(24px, 2.5vw, 36px) / 1.1 var(--font-display); }
+
+.pedir-qtd { display: flex; align-items: center; flex: none; font-weight: 700; }
+.pedir-qtd button {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--verm);
+  color: #fff;
+}
+.pedir-qtd span { min-width: 34px; text-align: center; }
+.vinho .pedir-qtd button { background: var(--ouro); color: var(--tinta); width: 48px; height: 48px; }
+
+.pedir-pratos { display: grid; grid-template-columns: 1fr 1fr; gap: 18px clamp(32px, 6vw, 96px); }
+.pedir-pratos li { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.pedir-pratos h3 { font-weight: 700; font-size: 21px; line-height: 1.2; min-width: 0; overflow-wrap: anywhere; }
+.pedir-tam { display: flex; gap: 8px; flex: none; }
+.pedir-tam button { min-height: 56px; padding: 0 20px; border-radius: 99px; background: #fff; font-weight: 600; white-space: nowrap; }
+.pedir-tam b { color: var(--verm); font-weight: 800; }
+.pedir-tam .na-sacola { background: var(--verm); color: #fff; }
+.pedir-tam .na-sacola b { color: #fff; }
+
+.pedir-bebidas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 44px clamp(32px, 4.6vw, 76px); }
+.pedir-bebidas h3 { font: 400 28px / 1.2 var(--font-display); color: var(--ouro); margin-bottom: 12px; }
+.pedir-bebidas li { display: flex; align-items: center; gap: 14px; min-height: 62px; }
+.pedir-bebidas .nome { flex: 1; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+
+.pedir-vazio { padding: 24px 0 8px; font-size: 19px; }
+.pedir-vazio button { margin-top: 14px; min-height: 52px; padding: 0 26px; border-radius: 99px; background: var(--verm); color: #fff; font-weight: 700; }
+
+/* ---- rodapé ---- */
+.pedir-pe { background: var(--verm); color: #fff; padding: clamp(56px, 7.5vw, 116px) var(--m) clamp(48px, 6vw, 96px); }
+.pedir-pe-grade { display: grid; grid-template-columns: 6fr 7fr; gap: 48px clamp(32px, 6vw, 96px); align-items: center; }
+.pedir-pe p { margin: 20px 0 26px; font-size: 20px; max-width: 34ch; }
+.pedir-pe-acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.pedir-pe-acoes a { display: inline-flex; align-items: center; min-height: 56px; padding: 0 28px; border-radius: 99px; background: var(--ouro); color: var(--tinta); font-weight: 700; }
+.pedir-pe-acoes a + a { background: #fff; }
+
+/* ---- acompanhar ---- */
+.pedir-aviso { min-height: 100dvh; background: var(--ouro); color: var(--tinta); display: grid; place-items: center; padding: 32px var(--m); }
+.pedir-aviso > div { width: 100%; max-width: 520px; }
+.pedir-aviso .logo-oficial { width: 240px; margin: 0 0 32px -6px; }
+.pedir-aviso h1 { font: 400 clamp(38px, 7vw, 60px) / 1.03 var(--font-display); letter-spacing: -0.015em; text-wrap: balance; }
+.pedir-aviso p { font-size: 18px; line-height: 1.5; margin-top: 12px; }
+.pedir-aviso a, .pedir-aviso button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 58px; border-radius: 99px; font-weight: 700; font-size: 17px; background: #fff; margin-top: 10px; }
+.pedir-aviso .principal { background: var(--verm); color: #fff; margin-top: 30px; }
+.pedir-aviso .leve { background: transparent; text-decoration: underline; text-underline-offset: 4px; }
+.pedir-passos { margin-top: 30px; display: grid; gap: 10px; }
+.pedir-passos li { font: 400 24px / 1.2 var(--font-display); padding: 14px 26px; border-radius: 99px; background: #ffd35f; color: #6a4a00; }
+.pedir-passos .feito { background: var(--verm); color: #fff; }
+
+/* ---- celular e tablet ---- */
+@media (max-width: 1179px) {
+  .pedir-links { display: none; }
+  .pedir-grade { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 1024px) {
+  .pedir, .pedir.com-sacola { padding-bottom: 0; }
+  .pedir-links { display: flex; }
+}
+@media (max-width: 1023px) {
+  .pedir-topo-linha { flex-wrap: wrap; gap: 0 14px; min-height: 60px; padding-top: 8px; }
+  .pedir-marca { width: 82px; }
+  .pedir-marca.oculta { margin-right: -96px; }
+  .pedir-status { flex: 1; min-width: 0; font-size: 15px; }
+  .pedir-sacola { margin-left: auto; min-height: 46px; padding: 0 20px; }
+  .pedir-cats { order: 3; width: calc(100% + 2 * var(--m)); margin: 0 calc(-1 * var(--m)); padding: 0 calc(var(--m) - 10px); overflow-x: auto; justify-content: space-between; gap: 0; }
+  .pedir-cats button { padding: 0 10px; }
+  .pedir-sec { scroll-margin-top: 90px; }
+  .pedir-pratos { grid-template-columns: 1fr; }
+  .pedir-pe-grade { grid-template-columns: 1fr; }
+  .pedir-pe .logo-oficial { order: -1; max-width: 520px; }
+  .pedir-abertura { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; min-height: calc(100svh - 156px); gap: 18px; padding-bottom: 20px; }
+  .pedir-placa, .pedir-boas { grid-column: 1; grid-row: auto; padding-top: 22px; }
+  .pedir-boas { padding-top: 0; align-self: center; }
+  .pedir-boas h1 { font-size: 60px; }
+}
+@media (max-width: 699px) {
+  .pedir { font-size: 16px; }
+  .pedir-placa { width: min(100%, 420px, 58vh); padding-top: 18px; }
+  .pedir-boas h1 { font-size: min(9vw, 44px); }
+  .pedir-boas p { font-size: 16px; margin-top: 8px; }
+  .pedir-jeito { grid-auto-flow: row; gap: 8px; }
+  .pedir-jeito button { min-height: 62px; padding: 8px 18px; border-radius: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; }
+  .pedir-jeito button b { flex: none; margin: 0; }
+  .pedir-jeito button span { text-align: right; min-width: 0; }
+  .pedir-cab { display: block; }
+  .pedir-busca { width: 100%; margin-top: 18px; }
+  .pedir-faixa { grid-template-columns: 1fr; gap: 14px; }
+  .pedir-preco { font-size: 76px; }
+  .pedir-grade { grid-template-columns: 1fr; gap: 8px; }
+  .pedir-item { min-height: 80px; padding: 10px 12px 10px 20px; border-radius: 18px; }
+  .pedir-pratos { gap: 22px; }
+  .pedir-pratos li { flex-wrap: wrap; gap: 8px; }
+  .pedir-pratos h3 { width: 100%; }
+  .pedir-tam { width: 100%; }
+  .pedir-tam button { flex: 1; padding: 0 10px; }
+  .pedir-bebidas { grid-template-columns: 1fr; }
+  .pedir-pe p { font-size: 18px; }
+}
+@media (max-width: 374px) {
+  .pedir-placa { width: 78vw; }
+  .pedir-boas p { line-height: 1.4; }
+  .pedir-jeito button { padding: 6px 18px; font-size: 14px; }
+  .pedir-jeito b { font-size: 18px; }
+  .pedir-cats button { font-size: 15px; padding: 0 7px; }
+}
+
+/* ---- movimento ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .pedir-placa { animation: placa-chega 0.7s var(--mola) backwards; }
+  .pedir-boas h1, .pedir-boas p, .pedir-jeito button { animation: sobe-texto 0.55s var(--mola) backwards; }
+  .pedir-boas p { animation-delay: 0.08s; }
+  .pedir-jeito button { animation-delay: 0.16s; }
+  .pedir-jeito button + button { animation-delay: 0.24s; }
+  .pedir-qtd span { animation: conta 0.22s var(--mola); }
+  @keyframes placa-chega { from { opacity: 0; transform: scale(0.94); } }
+  @keyframes sobe-texto { from { opacity: 0; transform: translateY(18px); } }
+  @keyframes conta { from { transform: scale(1.5); } }
+  @supports (animation-timeline: view()) {
+    .pedir-sec h2, .pedir-preco, .pedir-bebidas h3, .pedir-pe .logo-oficial {
+      animation: sobe-texto linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+  }
+}
+@media (hover: hover) {
+  .pedir-item:not(.na-sacola):hover { background: #ece4df; }
+  .pedir-qtd button:hover, .pedir-aviso .principal:hover { background: #86111b; }
+  .vinho .pedir-qtd button:hover, .pedir-sacola:hover, .pedir-jeito .de-novo:hover { background: #ffca3a; }
+  .pedir-jeito button:not(:disabled, .de-novo):hover { background: #ffeec2; }
+}

@@ -8,7 +8,22 @@ import { api, moeda, paraCentavos } from '../lib/api';
 import { horaLoja } from '../lib/datas';
 import { notificar } from '../ui/toast';
 import { confirmar } from '../lib/dialogos';
+import { criarEnvio } from '../lib/envio';
 import { ehGerente, STATUS_MESA } from '../lib/constantes';
+
+// A última comanda foi cancelada com parcial já pago: o gerente precisa saber
+// quanto devolver — e só some quando ele confirma.
+async function avisarDevolucao(estornos) {
+  if (!estornos?.length) return;
+  await confirmar({
+    titulo: 'Devolva o que o cliente já pagou',
+    mensagem: `${estornos.map((e) => `${moeda(e.valor)} em ${ROTULO_FORMA[e.forma] ?? e.forma}`).join(' + ')}. A saída já foi lançada no caixa.`,
+    confirmarRotulo: 'Entendi',
+    soAviso: true, // já foi feito: "Cancelar" daria a entender que desfaz
+  });
+}
+
+const ROTULO_FORMA = { pix: 'Pix', dinheiro: 'dinheiro', cartao: 'cartão' };
 
 const FORMAS = [
   { id: 'pix', rotulo: 'Pix', Icone: QrCode },
@@ -27,6 +42,8 @@ export default function SidebarConta({ mesa, aoFechar, aoAtualizar, sessao }) {
   const [forma, setForma] = useState(null);
   const [valor, setValor] = useState('');
   const [processando, setProcessando] = useState(false);
+  const [envioPagamento] = useState(criarEnvio);
+  const [envioAcao] = useState(criarEnvio);
   const [cancelandoId, setCancelandoId] = useState(null);
   const [motivo, setMotivo] = useState('');
   const [itemArmado, setItemArmado] = useState(null);
@@ -70,12 +87,15 @@ export default function SidebarConta({ mesa, aoFechar, aoAtualizar, sessao }) {
   }, [aberta, aoFechar]);
 
   async function executar(acao, mensagemErro) {
+    if (!envioAcao.iniciar()) return; // dois toques em "−1" não tiram duas unidades
     try {
       await acao();
       await Promise.all([carregarConta(), aoAtualizar()]);
     } catch (e) {
       notificar.erro(mensagemErro, e.message);
       await Promise.all([carregarConta(), aoAtualizar()]);
+    } finally {
+      envioAcao.liberar();
     }
   }
 
@@ -103,9 +123,10 @@ export default function SidebarConta({ mesa, aoFechar, aoAtualizar, sessao }) {
   // Sem quantidade remove o item inteiro; com ela, só a parte (1 de "3x carne")
   const removerItem = (pedidoId, item, quantidade) =>
     executar(async () => {
-      await api.pedidos.removerItem(pedidoId, item.id, quantidade);
+      const r = await api.pedidos.removerItem(pedidoId, item.id, quantidade);
       setItemArmado(null);
       notificar.sucesso('Item removido', `${quantidade ?? item.quantidade}× ${item.produto.nome}`);
+      await avisarDevolucao(r?.estornoParciais);
     }, 'Não foi possível remover o item');
 
   const reimprimir = (pedidoId) =>
@@ -138,10 +159,11 @@ export default function SidebarConta({ mesa, aoFechar, aoAtualizar, sessao }) {
       return;
     }
     await executar(async () => {
-      await api.pedidos.cancelar(pedidoId, motivo.trim());
+      const r = await api.pedidos.cancelar(pedidoId, motivo.trim());
       setCancelandoId(null);
       setMotivo('');
       notificar.sucesso(`Comanda #${pedidoId} cancelada`, 'Registrado na auditoria');
+      await avisarDevolucao(r?.estornoParciais);
     }, 'Não foi possível cancelar');
   }
 
@@ -191,10 +213,14 @@ export default function SidebarConta({ mesa, aoFechar, aoAtualizar, sessao }) {
 
   async function lancarPagamento() {
     const centavos = paraCentavos(valor);
-    if (!forma || centavos <= 0 || processando) return;
+    if (!forma || centavos <= 0) return;
+    // O já pago entra na chave: outra pessoa pagando o mesmo valor é outro lançamento
+    const chaveEnvio = envioPagamento.iniciar({ mesa: mesa.id, forma, centavos, pago: conta?.pago });
+    if (!chaveEnvio) return;
     setProcessando(true);
     try {
-      const r = await api.mesas.pagar(mesa.id, { forma, valor: centavos });
+      const r = await api.mesas.pagar(mesa.id, { forma, valor: centavos, chaveEnvio });
+      envioPagamento.concluir();
       if (r.liberada) {
         notificar.sucesso(
           `Mesa ${mesa.numero} quitada e liberada!`,
@@ -215,6 +241,7 @@ export default function SidebarConta({ mesa, aoFechar, aoAtualizar, sessao }) {
       notificar.erro('Pagamento não registrado', e.message);
       await Promise.all([carregarConta(), aoAtualizar()]);
     } finally {
+      envioPagamento.liberar();
       setProcessando(false);
     }
   }

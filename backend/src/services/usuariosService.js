@@ -5,6 +5,17 @@ const auditoriaService = require('./auditoriaService');
 const { gerarHashPin, verificarPin } = require('../lib/pin');
 const { PAPEIS, TAMANHO_PIN_GERENTE } = require('../constantes');
 const { invalidarUsuario } = require('../middlewares/auth');
+const { criarLimite } = require('../lib/limiteTentativas');
+
+// Trocar o PIN exige que ele seja único, então cada troca "testa" um PIN alheio.
+// Conta por usuário (os aparelhos da loja saem pelo mesmo IP).
+const limiteTroca = criarLimite({
+  maxSeguidas: 5,
+  janelaMs: 15 * 60 * 1000,
+  bloqueioBaseMs: 15 * 60 * 1000,
+  bloqueioMaxMs: 60 * 60 * 1000,
+  maxPorHora: 10,
+});
 
 // RH — cadastro de equipe com geração de PIN (4 a 6 dígitos; gerente sempre 6).
 // O PIN é exibido UMA única vez na criação; no banco só existe o hash.
@@ -111,6 +122,23 @@ async function regerarPin(id, usuarioLogado) {
 
 // Troca do próprio PIN (qualquer usuário autenticado), validando o PIN atual
 async function trocarPin(usuarioLogado, pinAtual, pinNovo) {
+  limiteTroca.entrar(usuarioLogado.id);
+  try {
+    await validarETrocarPin(usuarioLogado, pinAtual, pinNovo);
+    limiteTroca.falhou(usuarioLogado.id); // sucesso também gasta uma tentativa
+  } catch (erro) {
+    if (erro.testouPin) limiteTroca.falhou(usuarioLogado.id);
+    throw erro;
+  } finally {
+    limiteTroca.sair(usuarioLogado.id);
+  }
+}
+
+function recusa(mensagem, status) {
+  return Object.assign(new AppError(mensagem, status), { testouPin: true });
+}
+
+async function validarETrocarPin(usuarioLogado, pinAtual, pinNovo) {
   if (!/^\d{4,6}$/.test(String(pinNovo ?? ''))) {
     throw new AppError('Novo PIN deve ter de 4 a 6 dígitos');
   }
@@ -119,13 +147,19 @@ async function trocarPin(usuarioLogado, pinAtual, pinNovo) {
   if (usuario.papel === PAPEIS.GERENTE && String(pinNovo).length !== TAMANHO_PIN_GERENTE) {
     throw new AppError(`PIN de gerente deve ter ${TAMANHO_PIN_GERENTE} digitos`);
   }
+  // 6 dígitos é só do gerente: recusar ANTES de comparar impede que o garçom
+  // descubra o PIN dele pela resposta "já está em uso".
+  if (usuario.papel !== PAPEIS.GERENTE && String(pinNovo).length === TAMANHO_PIN_GERENTE) {
+    throw new AppError('Seu PIN deve ter 4 ou 5 dígitos');
+  }
   if (!(await verificarPin(String(pinAtual ?? ''), usuario.pinHash))) {
-    throw new AppError('PIN atual incorreto', 401);
+    throw recusa('PIN atual incorreto', 401);
   }
   // Login é só por PIN: precisa continuar único entre os ativos
   const outros = await prisma.usuario.findMany({ where: { ativo: true, id: { not: usuario.id } } });
   if (await algumConfere(String(pinNovo), outros)) {
-    throw new AppError('Esse PIN já está em uso por outro funcionário');
+    auditoriaService.registrar(usuarioLogado, 'troca_pin_recusada', `${usuario.nome} tentou um PIN não permitido`);
+    throw recusa('Esse PIN não pode ser usado. Escolha outro.', 400);
   }
   await prisma.usuario.update({
     where: { id: usuario.id },
@@ -134,4 +168,11 @@ async function trocarPin(usuarioLogado, pinAtual, pinNovo) {
   auditoriaService.registrar(usuarioLogado, 'troca_pin', `${usuario.nome} trocou o próprio PIN`);
 }
 
-module.exports = { listar, criar, desativar, regerarPin, trocarPin };
+module.exports = {
+  listar,
+  criar,
+  desativar,
+  regerarPin,
+  trocarPin,
+  _resetarLimite: limiteTroca.resetar, // testes
+};

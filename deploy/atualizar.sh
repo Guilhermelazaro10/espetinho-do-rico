@@ -54,7 +54,13 @@ if command -v ufw >/dev/null 2>&1; then
 fi
 
 npm ci
-( cd backend && set -a; . .env.production; set +a; npx prisma generate && npx prisma migrate deploy )
+( cd backend && set -a; . .env.production; set +a; npx prisma generate )
+
+# Backup conferido ANTES de mexer no banco. Falhou? O script para aqui (set -e)
+# e a loja segue no ar com a versão anterior.
+bash "$SCRIPT_DIR/backup-banco.sh"
+
+( cd backend && set -a; . .env.production; set +a; npx prisma migrate deploy )
 npm run build -w frontend
 
 # A unit pode ter mudado (ex.: TimeoutStopSec do desligamento gracioso).

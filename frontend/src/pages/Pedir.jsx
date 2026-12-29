@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, Search, X, Bike, ShoppingBag, Loader2, CheckCircle2, MessageCircle, AlertTriangle,
-  RefreshCw, Clock, QrCode, CreditCard, Banknote, MapPin, ChevronDown,
+  ArrowLeft, Bike, ShoppingBag, Loader2, AlertTriangle, RefreshCw, Clock, QrCode, CreditCard, Banknote, MapPin, ChevronDown,
 } from 'lucide-react';
 import { api, moeda, paraCentavos } from '../lib/api';
 import {
-  situacaoDe, VISUAL_SIT, TopoLoja, BottomNav, MeusPedidos, Perfil, Campo, LinhaProduto,
-  ItensSacola, ResumoValores, BarraSacola, EsqueletoCardapio,
+  situacaoDe, TopoLoja, AberturaLoja, RodapeLoja, BottomNav, MeusPedidos, Perfil, Campo, SecaoPorPreco,
+  SecaoTamanhos, SecaoBebidas, PassosPedido, ItensSacola, ResumoValores, BarraSacola, EsqueletoCardapio,
 } from '../components/PedirPartes';
+import LogoOficial from '../components/LogoOficial';
+import { criarEnvio } from '../lib/envio';
+import { combina, ehBebida, ordenarCategorias, refazerSacola, temTamanhos } from '../lib/cardapioCliente';
 import { plural } from '../lib/plural';
 import Sheet from '../ui/Sheet';
 import CampoBase from '../ui/Campo';
+import './pedir.css';
 
 /*
  * Cardápio online (público, sem login). Cliente monta o pedido e finaliza:
@@ -43,7 +46,6 @@ export default function Pedir() {
   const [loja, setLoja] = useState(null);
   const [categorias, setCategorias] = useState([]);
   const [busca, setBusca] = useState('');
-  const [buscaAberta, setBuscaAberta] = useState(false);
   const [ativa, setAtiva] = useState(null);
   const [carrinho, setCarrinho] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -61,8 +63,17 @@ export default function Pedir() {
   const [vista, setVista] = useState('cardapio'); // cardapio | pedidos | perfil
   const [meusPedidos, setMeusPedidos] = useState(carregarMeusPedidos);
   const secoesRef = useRef(new Map());
-  const chipsRef = useRef(null);
-  const campoBuscaRef = useRef(null);
+  const logoRef = useRef(null);
+  const [envio] = useState(criarEnvio);
+  const [logoAVista, setLogoAVista] = useState(true);
+  const [avisoSacola, setAvisoSacola] = useState('');
+
+  // Veste a página com as cores do cliente (pedir.css), inclusive a sacola,
+  // que é desenhada direto no body. Sai ao voltar para o PDV.
+  useEffect(() => {
+    document.body.classList.add('tema-pedir');
+    return () => document.body.classList.remove('tema-pedir');
+  }, []);
 
   // Lembra os dados do cliente entre visitas
   useEffect(() => {
@@ -80,7 +91,7 @@ export default function Pedir() {
       .then((d) => {
         setLoja(d.loja);
         if (d.loja?.delivery === false) setTipo('BALCAO'); // delivery pausado: só retirada
-        setCategorias(d.categorias);
+        setCategorias(ordenarCategorias(d.categorias));
       })
       .catch(() => setErroCarga(true))
       .finally(() => setCarregando(false));
@@ -106,9 +117,9 @@ export default function Pedir() {
 
   // Lista contínua: a busca filtra todas as categorias de uma vez
   const secoes = useMemo(() => {
-    const termo = busca.trim().toLowerCase();
+    const termo = busca.trim();
     return categorias
-      .map((c) => ({ ...c, itens: termo ? c.itens.filter((i) => i.nome.toLowerCase().includes(termo)) : c.itens }))
+      .map((c) => ({ ...c, itens: termo ? c.itens.filter((i) => combina(i.nome, termo)) : c.itens }))
       .filter((c) => c.itens.length > 0);
   }, [categorias, busca]);
 
@@ -125,7 +136,7 @@ export default function Pedir() {
         const primeira = secoes.find((s) => visiveis.get(s.nome));
         if (primeira) setAtiva(primeira.nome);
       },
-      { rootMargin: '-84px 0px -55% 0px' }
+      { rootMargin: '-130px 0px -55% 0px' }
     );
     for (const el of secoesRef.current.values()) if (el) obs.observe(el);
     return () => obs.disconnect();
@@ -133,18 +144,16 @@ export default function Pedir() {
 
   const categoriaAtiva = ativa && secoes.some((s) => s.nome === ativa) ? ativa : secoes[0]?.nome;
 
-  // Mantém o chip ativo à vista dentro da barra (rola só a barra, nunca a página)
+  // O logo do topo só aparece quando a logo grande sai da tela
   useEffect(() => {
-    const barra = chipsRef.current;
-    const chip = barra?.querySelector(`[data-chip="${CSS.escape(categoriaAtiva ?? '')}"]`);
-    if (!barra || !chip) return;
-    const alvo = Math.max(0, chip.offsetLeft - 16);
-    if (Math.abs(barra.scrollLeft - alvo) > 8) {
-      barra.scrollTo({ left: alvo, behavior: reduzMovimento() ? 'auto' : 'smooth' });
-    }
-  }, [categoriaAtiva]);
+    if (!naLista || carregando || !logoRef.current) return undefined;
+    const obs = new IntersectionObserver(([e]) => setLogoAVista(e.isIntersecting), { rootMargin: '-90px 0px 0px 0px' });
+    obs.observe(logoRef.current);
+    return () => obs.disconnect();
+  }, [naLista, carregando]);
 
   function irParaCategoria(nome) {
+    if (!nome) return;
     setAtiva(nome);
     secoesRef.current
       .get(nome)
@@ -186,6 +195,20 @@ export default function Pedir() {
   const mudarObs = (i, obs) =>
     setCarrinho((ls) => ls.map((l, j) => (j === i ? { ...l, observacao: obs } : l)));
 
+  function escolherTipo(novo) {
+    setTipo(novo);
+    irParaCategoria(secoes[0]?.nome);
+  }
+
+  function repetirPedido(pedido) {
+    const { linhas, faltando } = refazerSacola(pedido.itens, categorias);
+    if (linhas.length) setCarrinho(linhas);
+    setAvisoSacola(faltando.length ? `Hoje não temos: ${faltando.join(', ')}.` : '');
+    if (pedido.tipo && !(pedido.tipo === 'DELIVERY' && loja?.delivery === false)) setTipo(pedido.tipo);
+    setVista('cardapio');
+    setSacolaAberta(true);
+  }
+
   // "−" na linha do cardápio: tira primeiro da linha sem observação
   function removerUm(produtoId) {
     setCarrinho((ls) => {
@@ -224,7 +247,6 @@ export default function Pedir() {
       return;
     }
     setErroCheckout('');
-    setEnviando(true);
 
     const trocoPara =
       form.pagamento === 'dinheiro' && form.troco.trim() ? paraCentavos(form.troco) : undefined;
@@ -242,8 +264,13 @@ export default function Pedir() {
         observacao: l.observacao.trim() || undefined,
       })),
     };
+    // Dois toques, ou tentar de novo sem ter visto a resposta, não viram dois pedidos
+    const chaveEnvio = envio.iniciar(corpo);
+    if (!chaveEnvio) return;
+    setEnviando(true);
     try {
-      const pedido = await api.publico.pedir(corpo);
+      const pedido = await api.publico.pedir({ ...corpo, chaveEnvio });
+      envio.concluir();
       try {
         localStorage.setItem(
           CHAVE_CLIENTE,
@@ -252,7 +279,12 @@ export default function Pedir() {
       } catch { /* ignora */ }
       setPedidoFeito(pedido);
       const lista = [
-        { id: pedido.id, codigo: pedido.codigo, total: pedido.total, tipo: pedido.tipo, criadoEm: Date.now() },
+        {
+          id: pedido.id, codigo: pedido.codigo, total: pedido.total, tipo: pedido.tipo, criadoEm: Date.now(),
+          itens: carrinho.map((l) => ({
+            produtoId: l.produto.id, nome: l.produto.nome, quantidade: l.quantidade, observacao: l.observacao.trim(),
+          })),
+        },
         ...carregarMeusPedidos(),
       ].slice(0, 30);
       try {
@@ -260,6 +292,7 @@ export default function Pedir() {
       } catch { /* ignora */ }
       setMeusPedidos(lista);
       setEtapa('sucesso');
+      window.scrollTo(0, 0);
     } catch (err) {
       setErroCheckout(err.message);
       // A loja pode ter pausado o delivery com esta página já aberta:
@@ -272,6 +305,7 @@ export default function Pedir() {
         })
         .catch(() => {});
     } finally {
+      envio.liberar();
       setEnviando(false);
     }
   }
@@ -349,24 +383,15 @@ export default function Pedir() {
 
   /* ---------- acompanhamento do pedido ---------- */
   if (etapa === 'acompanhar') {
-    const s = acomp ? situacaoDe(acomp.status, acomp.tipo) : null;
-    const vis = VISUAL_SIT[s?.cor] ?? VISUAL_SIT.amber;
-    const Icone = vis.Icone;
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-creme px-6 text-center">
-        <p className="text-rotulo font-semibold text-carvao-suave">Pedido #{pedidoFeito.id}</p>
-        <span className={`grid h-20 w-20 place-items-center rounded-full ${vis.bg} ${vis.tx}`}>
-          <Icone size={42} aria-hidden="true" className={s?.cor === 'sky' ? 'animate-spin' : ''} />
-        </span>
-        <h1 className="max-w-sm text-2xl font-bold text-carvao" role="status">{s ? s.texto : 'Carregando…'}</h1>
-        <p className="max-w-xs text-sm text-carvao-suave">Esta tela atualiza sozinha — pode deixar aberta.</p>
-        <button
-          type="button"
-          onClick={() => setEtapa('sucesso')}
-          className="min-h-11 rounded-lg px-4 text-sm font-semibold text-rico-red underline underline-offset-4"
-        >
-          Voltar
-        </button>
+      <div className="pedir-aviso amarelo">
+        <div>
+          <LogoOficial alt="Espetinho do Rico" />
+          <h1 role="status">{acomp ? situacaoDe(acomp.status, acomp.tipo).texto : 'Procurando seu pedido…'}</h1>
+          <p>Pedido #{pedidoFeito.id}. Pode deixar esta tela aberta: ela atualiza sozinha.</p>
+          {acomp && <PassosPedido status={acomp.status} tipo={acomp.tipo} />}
+          <button type="button" className="leve" onClick={() => setEtapa('sucesso')}>Voltar</button>
+        </div>
       </div>
     );
   }
@@ -375,50 +400,34 @@ export default function Pedir() {
   if (etapa === 'sucesso') {
     const wpp = linkWhatsApp();
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-creme px-6 text-center">
-        <span className="grid h-20 w-20 place-items-center rounded-full bg-ok-fundo text-ok">
-          <CheckCircle2 size={44} aria-hidden="true" />
-        </span>
+      <div className="pedir-aviso amarelo">
         <div>
-          <h1 className="font-display text-3xl text-carvao">Pedido recebido!</h1>
-          <p className="mt-1 text-sm font-semibold text-carvao-suave tabular-nums">
-            Pedido #{pedidoFeito.id} · {moeda(pedidoFeito.total)}
+          <LogoOficial alt="Espetinho do Rico" />
+          <h1>{fechada ? 'Pedido agendado!' : 'Recebemos seu pedido!'}</h1>
+          <p>
+            Pedido #{pedidoFeito.id}, {moeda(pedidoFeito.total)}.{' '}
+            {wpp ? 'Mande a confirmação no WhatsApp da loja para agilizar.' : 'Em breve a loja confirma.'}
           </p>
+          {wpp && (
+            <a href={wpp} target="_blank" rel="noopener noreferrer" className="principal">Enviar no WhatsApp</a>
+          )}
+          <button type="button" className={wpp ? '' : 'principal'} onClick={() => setEtapa('acompanhar')}>
+            Acompanhar meu pedido
+          </button>
+          <button
+            type="button"
+            className="leve"
+            onClick={() => {
+              setCarrinho([]);
+              setForm((f) => ({ ...f, troco: '' }));
+              setPedidoFeito(null);
+              setAcomp(null);
+              setEtapa('cardapio');
+            }}
+          >
+            Fazer outro pedido
+          </button>
         </div>
-        {wpp ? (
-          <>
-            <p className="max-w-xs text-sm text-carvao-suave">Toque abaixo para mandar a confirmação no WhatsApp da loja:</p>
-            <a
-              href={wpp}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex min-h-13 w-full max-w-xs items-center justify-center gap-2 rounded-lg bg-ok px-5 text-base font-semibold text-white hover:bg-ok-escuro"
-            >
-              <MessageCircle size={20} aria-hidden="true" /> Enviar no WhatsApp
-            </a>
-          </>
-        ) : (
-          <p className="max-w-xs text-sm text-carvao-suave">Já recebemos seu pedido. Em breve a loja entra em contato.</p>
-        )}
-        <button
-          type="button"
-          onClick={() => setEtapa('acompanhar')}
-          className="flex min-h-13 w-full max-w-xs items-center justify-center gap-2 rounded-lg bg-white px-5 text-base font-semibold text-carvao ring-1 ring-inset ring-rico-wood/45 hover:bg-creme-escuro"
-        >
-          <Clock size={18} aria-hidden="true" /> Acompanhar meu pedido
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setCarrinho([]);
-            setForm((f) => ({ ...f, troco: '' }));
-            setPedidoFeito(null);
-            setEtapa('cardapio');
-          }}
-          className="min-h-11 rounded-lg px-4 text-sm font-semibold text-rico-red underline underline-offset-4"
-        >
-          Fazer outro pedido
-        </button>
       </div>
     );
   }
@@ -449,7 +458,7 @@ export default function Pedir() {
         type="button"
         onClick={finalizar}
         disabled={enviando || carrinho.length === 0}
-        className="flex min-h-13 w-full items-center justify-center gap-2 rounded-lg bg-rico-red px-4 text-base font-semibold text-white transition-colors hover:bg-vinho-profundo disabled:bg-creme-escuro disabled:text-carvao-suave"
+        className="flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-rico-red px-4 text-base font-semibold text-white transition-colors hover:bg-vinho-profundo disabled:bg-creme-escuro disabled:text-carvao-suave"
       >
         {enviando ? (
           <>
@@ -465,17 +474,17 @@ export default function Pedir() {
 
     return (
       <div className="min-h-dvh bg-creme text-carvao">
-        <header className="sticky top-0 z-20 border-b border-rico-wood/30 bg-creme pt-[env(safe-area-inset-top,0px)]">
+        <header className="escuro sticky top-0 z-20 bg-carvao-profundo text-white pt-[env(safe-area-inset-top,0px)]">
           <div className="mx-auto flex h-16 w-full max-w-[1120px] items-center gap-3 px-4 sm:px-6">
             <button
               type="button"
               onClick={() => setEtapa('cardapio')}
-              className="-ml-1 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-carvao hover:bg-carvao/6"
+              className="-ml-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-white hover:bg-white/10"
               aria-label="Voltar ao cardápio"
             >
               <ArrowLeft size={22} aria-hidden="true" />
             </button>
-            <h1 className="font-display text-2xl text-carvao">Finalizar pedido</h1>
+            <h1 className="font-display text-2xl">Finalizar pedido</h1>
           </div>
         </header>
 
@@ -685,10 +694,10 @@ export default function Pedir() {
   /* ---------- Meus pedidos / Perfil ---------- */
   if (vista === 'pedidos' || vista === 'perfil') {
     return (
-      <div className="min-h-dvh bg-creme text-carvao">
+      <div className="pedir min-h-dvh">
         <TopoLoja loja={loja} vista={vista} setVista={setVista} qtdPedidos={meusPedidos.length} />
         {vista === 'pedidos' ? (
-          <MeusPedidos lista={meusPedidos} onIrAoCardapio={() => setVista('cardapio')} />
+          <MeusPedidos lista={meusPedidos} onIrAoCardapio={() => setVista('cardapio')} aoRepetir={repetirPedido} />
         ) : (
           <Perfil form={form} set={set} aoSalvar={salvarPerfil} />
         )}
@@ -700,6 +709,9 @@ export default function Pedir() {
   /* ---------- cardápio ---------- */
   const conteudoSacola = carrinho.length ? (
     <>
+      {avisoSacola && (
+        <p role="status" className="mb-3 rounded-xl bg-atencao-fundo p-3 text-sm font-semibold text-atencao">{avisoSacola}</p>
+      )}
       <ItensSacola linhas={carrinho} mudarQtd={mudarQtd} mudarObs={mudarObs} />
       <div className="mt-4 border-t border-creme-escuro pt-4">
         <ResumoValores
@@ -712,172 +724,97 @@ export default function Pedir() {
     </>
   ) : (
     <p className="py-6 text-center text-sm text-carvao-suave">
-      Sua sacola está vazia. Toque no <strong className="text-rico-red">+</strong> de um item para adicionar.
+      {avisoSacola || 'Sua sacola está vazia.'} Toque no <strong className="text-rico-red">+</strong> de um item para adicionar.
     </p>
+  );
+  const campoBusca = (
+    <input
+      key="busca"
+      type="search"
+      className="pedir-busca"
+      value={busca}
+      onChange={(e) => setBusca(e.target.value)}
+      placeholder="Buscar no cardápio"
+      aria-label="Buscar no cardápio"
+    />
   );
   const botaoAvancar = (
     <button
       type="button"
       onClick={abrirCheckout}
       disabled={ctaBloqueado || carrinho.length === 0}
-      className="flex min-h-13 w-full items-center justify-center rounded-lg bg-rico-red px-4 text-base font-semibold text-white transition-colors hover:bg-vinho-profundo disabled:bg-creme-escuro disabled:text-carvao-suave"
+      className="flex min-h-13 w-full items-center justify-center rounded-full bg-rico-red px-4 text-base font-semibold text-white transition-colors hover:bg-vinho-profundo disabled:bg-creme-escuro disabled:text-carvao-suave"
     >
       {rotuloCta}
     </button>
   );
 
   return (
-    <div className="min-h-dvh bg-creme text-carvao">
-      <TopoLoja loja={loja} vista={vista} setVista={setVista} qtdPedidos={meusPedidos.length} />
-      {fechada && (
-        <p className="border-b border-atencao-borda bg-atencao-fundo px-4 py-2.5 text-center text-sm font-semibold text-atencao">
-          {loja.proximaAbertura
-            ? `Estamos fechados agora. Pedidos feitos agora são agendados para ${loja.proximaAbertura}.`
-            : 'Estamos fechados agora. Volte no horário de funcionamento.'}
-        </p>
-      )}
-
-      <div
-        className={`mx-auto w-full max-w-[1120px] px-4 sm:px-6 lg:grid lg:grid-cols-[minmax(0,720px)_360px] lg:justify-between lg:gap-8 lg:pb-12 ${
-          carrinho.length ? 'pb-[164px]' : 'pb-24'
-        }`}
-      >
-        <div className="min-w-0">
-          {/* Barra de categorias fixa ao rolar */}
-          <div className="sticky top-0 z-20 -mx-4 border-b border-rico-wood/30 bg-creme px-4 py-2.5 sm:-mx-6 sm:px-6 lg:mx-0 lg:border-b-0 lg:px-0 lg:pt-6">
-            {buscaAberta ? (
-              <div className="flex items-center gap-2 lg:hidden">
-                <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg bg-white px-3 ring-1 ring-inset ring-rico-wood/45 focus-within:ring-2 focus-within:ring-rico-red">
-                  <Search size={18} className="shrink-0 text-carvao-suave" aria-hidden="true" />
-                  <span className="sr-only">Buscar no cardápio</span>
-                  <input
-                    ref={campoBuscaRef}
-                    type="search"
-                    value={busca}
-                    onChange={(e) => setBusca(e.target.value)}
-                    placeholder="Buscar no cardápio"
-                    className="min-w-0 flex-1 bg-transparent text-sm text-carvao outline-none"
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBusca('');
-                    setBuscaAberta(false);
-                  }}
-                  aria-label="Fechar busca"
-                  className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-carvao hover:bg-carvao/6"
-                >
-                  <X size={20} aria-hidden="true" />
-                </button>
+    <div className={`pedir ${fechada ? 'fechada' : ''} ${carrinho.length ? 'com-sacola' : ''}`}>
+      <TopoLoja
+        loja={loja}
+        vista={vista}
+        setVista={setVista}
+        qtdPedidos={meusPedidos.length}
+        categorias={secoes.map((c) => c.nome)}
+        ativa={logoAVista ? null : categoriaAtiva}
+        aoIr={irParaCategoria}
+        marcaOculta={logoAVista}
+        sacola={{ itens: totalItens, subtotal }}
+        aoAbrirSacola={() => setSacolaAberta(true)}
+      />
+      <main>
+        <AberturaLoja
+          loja={loja}
+          nome={meusPedidos.length ? form.nome : ''}
+          ultimo={meusPedidos.find((p) => p.itens?.length)}
+          aoEscolher={escolherTipo}
+          aoRepetir={repetirPedido}
+          logoRef={logoRef}
+        />
+        {/* A primeira seção mantém a mesma key: a busca mora nela, e trocar a
+            seção enquanto a pessoa digita não pode tirar o foco do campo. */}
+        {secoes.length === 0 ? [
+          <section key="primeira" className="pedir-sec">
+            <div className="pedir-cab">
+              <h2>Cardápio</h2>
+              {campoBusca}
+            </div>
+            <div className="pedir-vazio">
+              <p>{busca.trim() ? `Nada encontrado para “${busca.trim()}”.` : 'O cardápio está vazio no momento.'}</p>
+              {busca.trim() && <button type="button" onClick={() => setBusca('')}>Limpar busca</button>}
+            </div>
+          </section>,
+        ] : secoes.map((c, i) => {
+          const inteira = categorias.find((x) => x.nome === c.nome).itens;
+          const props = { itens: c.itens, qtd: qtdPorProduto, adicionar, remover: removerUm };
+          const [Secao, fundo] = ehBebida(c.nome)
+            ? [SecaoBebidas, 'vinho escuro']
+            : temTamanhos(inteira)
+              ? [SecaoTamanhos, 'amarelo']
+              : [SecaoPorPreco, ''];
+          return (
+            <section
+              key={i === 0 ? 'primeira' : c.nome}
+              id={idSecao(c.nome)}
+              data-categoria={c.nome}
+              ref={(el) => {
+                if (el) secoesRef.current.set(c.nome, el);
+                else secoesRef.current.delete(c.nome);
+              }}
+              aria-labelledby={`${idSecao(c.nome)}-titulo`}
+              className={`pedir-sec ${fundo}`}
+            >
+              <div className="pedir-cab">
+                <h2 id={`${idSecao(c.nome)}-titulo`}>{c.nome}</h2>
+                {i === 0 && campoBusca}
               </div>
-            ) : null}
-            <div className={`flex items-center gap-2 lg:gap-3 ${buscaAberta ? 'hidden lg:flex' : ''}`}>
-              <button
-                type="button"
-                onClick={() => {
-                  setBuscaAberta(true);
-                  setTimeout(() => campoBuscaRef.current?.focus(), 0);
-                }}
-                aria-label="Buscar no cardápio"
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-rico-wood/40 bg-white text-carvao lg:hidden"
-              >
-                <Search size={19} aria-hidden="true" />
-              </button>
-              <nav
-                ref={chipsRef}
-                aria-label="Categorias"
-                className="sem-barra relative -mr-4 flex min-w-0 flex-1 gap-2 overflow-x-auto pr-8 sm:-mr-6 lg:mr-0 lg:pr-0"
-                style={{ maskImage: 'linear-gradient(90deg, #000 85%, transparent)', WebkitMaskImage: 'linear-gradient(90deg, #000 85%, transparent)' }}
-              >
-                {secoes.map((c) => (
-                  <button
-                    key={c.nome}
-                    type="button"
-                    data-chip={c.nome}
-                    onClick={() => irParaCategoria(c.nome)}
-                    aria-current={c.nome === categoriaAtiva ? 'true' : undefined}
-                    className={`h-11 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition-colors ${
-                      c.nome === categoriaAtiva
-                        ? 'border-carvao bg-carvao text-creme'
-                        : 'border-rico-wood/40 bg-white text-carvao-suave hover:text-carvao'
-                    }`}
-                  >
-                    {c.nome}
-                  </button>
-                ))}
-              </nav>
-              <label className="hidden min-h-11 w-[260px] shrink-0 items-center gap-2 rounded-lg bg-white px-3 ring-1 ring-inset ring-rico-wood/45 focus-within:ring-2 focus-within:ring-rico-red lg:flex">
-                <Search size={18} className="shrink-0 text-carvao-suave" aria-hidden="true" />
-                <span className="sr-only">Buscar no cardápio</span>
-                <input
-                  type="search"
-                  value={busca}
-                  onChange={(e) => setBusca(e.target.value)}
-                  placeholder="Buscar no cardápio"
-                  className="min-w-0 flex-1 bg-transparent text-sm text-carvao outline-none"
-                />
-              </label>
-            </div>
-          </div>
-
-          {secoes.length === 0 ? (
-            <div className="mt-8 rounded-2xl border border-rico-wood/30 bg-white px-4 py-10 text-center">
-              <p className="text-sm font-semibold text-carvao">
-                {busca.trim() ? `Nenhum item encontrado para “${busca.trim()}”.` : 'O cardápio está vazio no momento.'}
-              </p>
-              {busca.trim() && (
-                <button
-                  type="button"
-                  onClick={() => setBusca('')}
-                  className="mt-3 min-h-11 rounded-lg bg-white px-4 text-sm font-semibold text-carvao ring-1 ring-inset ring-rico-wood/45 hover:bg-creme-escuro"
-                >
-                  Limpar busca
-                </button>
-              )}
-            </div>
-          ) : (
-            secoes.map((c) => (
-              <section
-                key={c.nome}
-                id={idSecao(c.nome)}
-                data-categoria={c.nome}
-                ref={(el) => {
-                  if (el) secoesRef.current.set(c.nome, el);
-                  else secoesRef.current.delete(c.nome);
-                }}
-                aria-labelledby={`${idSecao(c.nome)}-titulo`}
-                className="scroll-mt-20 pt-6 lg:scroll-mt-24"
-              >
-                <h2 id={`${idSecao(c.nome)}-titulo`} className="mb-3 font-display text-2xl text-carvao">
-                  {c.nome}
-                </h2>
-                <ul className="grid overflow-hidden rounded-2xl border border-rico-wood/30 bg-white lg:grid-cols-2 [&>li]:border-t [&>li]:border-creme-escuro [&>li:first-child]:border-t-0 lg:[&>li:nth-child(2)]:border-t-0 lg:[&>li:nth-child(even)]:border-l">
-                  {c.itens.map((produto) => (
-                    <LinhaProduto
-                      key={produto.id}
-                      produto={produto}
-                      quantidade={qtdPorProduto[produto.id] || 0}
-                      aoAdicionar={() => adicionar(produto)}
-                      aoRemover={() => removerUm(produto.id)}
-                    />
-                  ))}
-                </ul>
-              </section>
-            ))
-          )}
-        </div>
-
-        {/* Desktop: sacola fixa à direita, já com o botão de avançar */}
-        <aside className="hidden lg:block">
-          <div className="sticky top-6 mt-6 rounded-3xl border border-rico-wood/30 bg-white p-5">
-            <h2 className="font-display text-xl text-carvao">Sua sacola</h2>
-            <p className="mb-4 text-rotulo text-carvao-suave">{plural(totalItens, 'item', 'itens')}</p>
-            <div className="max-h-[calc(100dvh-340px)] overflow-y-auto overscroll-contain pr-1">{conteudoSacola}</div>
-            <div className="mt-4">{botaoAvancar}</div>
-          </div>
-        </aside>
-      </div>
+              <Secao {...props} />
+            </section>
+          );
+        })}
+      </main>
+      <RodapeLoja loja={loja} />
 
       {carrinho.length > 0 && (
         <BarraSacola totalItens={totalItens} subtotal={subtotal} aoAbrir={() => setSacolaAberta(true)} />

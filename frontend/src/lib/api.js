@@ -29,13 +29,16 @@ async function requisitar(rota, opcoes = {}) {
   if (res.status === 401 && !rota.startsWith('/auth')) {
     limparSessao();
     window.dispatchEvent(new Event('pdv:sessao-expirada'));
-    throw new Error('Sessão expirada — entre novamente');
+    const erro = new Error('Sessão expirada — entre novamente');
+    erro.status = 401;
+    throw erro;
   }
   if (res.status === 204) return null;
 
   const dados = await res.json().catch(() => null);
   if (!res.ok) {
     const erro = new Error(dados?.erro || `Erro ${res.status} no servidor`);
+    erro.status = res.status;
     if (res.status === 503) erro.offline = true; // service worker sem rede
     throw erro;
   }
@@ -149,9 +152,27 @@ export function moedaCurta(centavos) {
   return `R$ ${mil.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: casas })} mil`;
 }
 
-// Converte texto em reais ("12,50") para centavos inteiros (1250)
+/*
+ * Lê um valor em reais digitado e devolve CENTAVOS inteiros, ou null se não
+ * dá para ter certeza do que a pessoa quis dizer. Quem grava dinheiro usa esta
+ * e avisa no null: transformar erro de digitação em R$ 0,00 fecha caixa errado.
+ *
+ * O ponto é milhar só quando separa grupos de três ("1.250" = mil duzentos e
+ * cinquenta); com um ou dois dígitos depois, é decimal ("12.50" = doze e
+ * cinquenta — é o que o teclado de muito celular oferece).
+ */
+export function lerCentavos(texto) {
+  const limpo = String(texto ?? '').replace(/^\s*R\$/i, '').replace(/\s/g, '');
+  const partes =
+    /^(\d{1,3}(?:\.\d{3})+)(?:,(\d{0,2}))?$/.exec(limpo) ?? /^(\d*)(?:[.,](\d{0,2}))?$/.exec(limpo);
+  if (!partes || !/\d/.test(limpo)) return null;
+  const reais = Number((partes[1] || '0').replace(/\./g, ''));
+  const centavos = Number((partes[2] ?? '').padEnd(2, '0'));
+  const total = reais * 100 + centavos;
+  return Number.isSafeInteger(total) ? total : null;
+}
+
+// Versão para prévia na tela enquanto digita (inválido aparece como zero)
 export function paraCentavos(texto) {
-  const numero = Number(String(texto).replace(/\./g, '').replace(',', '.'));
-  if (!Number.isFinite(numero) || numero < 0) return 0;
-  return Math.round(numero * 100);
+  return lerCentavos(texto) ?? 0;
 }

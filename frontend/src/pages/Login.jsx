@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { LogIn, Loader2, ShieldCheck, ServerCog } from 'lucide-react';
-import TecladoNumerico from '../components/TecladoNumerico';
+import { Delete, Loader2 } from 'lucide-react';
+import LogoOficial from '../components/LogoOficial';
+import { saudacao } from '../lib/cardapioCliente';
 import { api } from '../lib/api';
 import { salvarSessao } from '../lib/sessao';
 import { notificar, ToasterGlobal } from '../ui/toast';
+import './login.css';
 
 export default function Login({ aoEntrar, aoTrocarServidor }) {
   const [pin, setPin] = useState('');
@@ -72,87 +74,57 @@ export default function Login({ aoEntrar, aoTrocarServidor }) {
   }, [pin, entrando]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-carvao-profundo px-4 py-8 text-creme">
+    <div className="login">
       <ToasterGlobal />
-      {/* Fundo carvão com um brilho de brasa sutil atrás do logo — sem foto
-          desfocada competindo com o teclado. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-[18%] h-[420px] w-[520px] -translate-x-1/2 -translate-y-1/2 bg-[radial-gradient(closest-side,rgb(226_110_46/0.32),rgb(179_42_42/0.14)_55%,transparent)]"
-      />
+      <div className="login-marca">
+        <LogoOficial alt="Espetinho do Rico" />
+        <p>{saudacao()}, equipe!</p>
+      </div>
 
-      <main className="relative z-10 w-full max-w-sm">
-        <section className="rounded-3xl border border-creme/10 bg-carvao p-6 shadow-media">
-          <img
-            src="/logo_clean.png"
-            alt="Espetinho do Rico"
-            width="845"
-            height="466"
-            className="mx-auto h-auto w-52 max-w-full"
-          />
+      <main className="login-painel">
+        <div className="login-caixa">
+          <h1>Digite seu PIN</h1>
 
-          <div className="mt-5 text-center">
-            <p className="inline-flex items-center gap-2 rounded-full border border-rico-wood/40 px-3 py-1 text-xs font-bold text-brasa-clara">
-              <ShieldCheck size={14} aria-hidden="true" /> Acesso ao PDV
-            </p>
-            <h1 className="mt-3 font-display text-2xl text-creme">Digite seu PIN</h1>
-          </div>
-
-          {/* Pontos: um por dígito digitado, sem fixar 4 ou 6 casas */}
-          <div
-            key={tentativaErrada}
-            className={`mt-5 flex min-h-11 flex-col items-center justify-center ${erro ? 'animate-tremer' : ''}`}
-          >
-            <div className="flex h-5 items-center justify-center gap-2.5" aria-hidden="true">
-              {pin.length === 0 ? (
-                <span className="text-rotulo font-medium text-creme/70">Toque nos números</span>
-              ) : (
-                Array.from({ length: pin.length }, (_, i) => (
-                  <span key={i} className="h-3.5 w-3.5 rounded-full bg-brasa-clara" />
-                ))
-              )}
-            </div>
-            <p className="sr-only" aria-live="polite">
+          {/* Um ponto por dígito digitado, sem fixar 4 ou 6 casas */}
+          <div key={tentativaErrada} className={`login-pin ${erro ? 'animate-tremer' : ''}`}>
+            {Array.from({ length: pin.length }, (_, i) => (
+              <i key={i} aria-hidden="true" />
+            ))}
+            {erro && <p role="alert">{erro}</p>}
+            {!erro && pin.length === 0 && <span className="dica">De 4 a 6 números</span>}
+            <span className="sr-only" aria-live="polite">
               {pin.length === 1 ? '1 dígito digitado' : `${pin.length} dígitos digitados`}
-            </p>
-            {erro && (
-              <p role="alert" className="mt-2 text-sm font-semibold text-erro-claro">
-                {erro}
-              </p>
-            )}
+            </span>
           </div>
 
-          <div className="mt-4">
-            <TecladoNumerico tema="premium" aoDigitar={digitar} aoApagar={apagar} aoLimpar={limpar} />
+          <div className="login-teclas">
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((n) => (
+              <button key={n} type="button" onClick={() => digitar(n)}>
+                {n}
+              </button>
+            ))}
+            <button type="button" className="texto" onClick={limpar}>
+              Limpar
+            </button>
+            <button type="button" onClick={() => digitar('0')}>
+              0
+            </button>
+            <button type="button" onClick={apagar} aria-label="Apagar">
+              <Delete size={28} aria-hidden="true" />
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={entrar}
-            disabled={pin.length < 4 || entrando}
-            className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-rico-red text-base font-bold text-white transition-colors hover:bg-vinho-profundo disabled:cursor-not-allowed disabled:bg-creme/10 disabled:text-creme/75"
-          >
-            {entrando ? (
-              <>
-                <Loader2 size={20} className="animate-spin" aria-hidden="true" /> Entrando
-              </>
-            ) : (
-              <>
-                <LogIn size={19} aria-hidden="true" /> Entrar
-              </>
-            )}
+          <button type="button" className="login-entrar" onClick={entrar} disabled={pin.length < 4 || entrando}>
+            {entrando && <Loader2 size={20} className="animate-spin" aria-hidden="true" />}
+            {entrando ? 'Entrando' : 'Entrar'}
           </button>
-        </section>
 
-        {aoTrocarServidor && (
-          <button
-            type="button"
-            onClick={aoTrocarServidor}
-            className="mx-auto mt-3 flex min-h-11 items-center gap-1.5 rounded-full border border-rico-wood/35 px-4 text-sm font-semibold text-creme/80 transition-colors hover:bg-creme/10 hover:text-creme"
-          >
-            <ServerCog size={15} aria-hidden="true" /> Trocar servidor
-          </button>
-        )}
+          {aoTrocarServidor && (
+            <button type="button" className="login-servidor" onClick={aoTrocarServidor}>
+              Trocar servidor
+            </button>
+          )}
+        </div>
       </main>
     </div>
   );

@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Plus, Minus, Trash2, ShoppingBag, Loader2, CheckCircle2, Clock, Ban, ClipboardList, User,
-  Bike, MapPin, MessageCircle, Store, ChevronDown, ExternalLink,
 } from 'lucide-react';
 import { api, moeda } from '../lib/api';
 import { dataLoja } from '../lib/datas';
 import CampoBase from '../ui/Campo';
 import { plural } from '../lib/plural';
+import { agruparPorPreco, agruparTamanhos, agruparBebidas, primeiroNome, saudacao } from '../lib/cardapioCliente';
+import LogoOficial from './LogoOficial';
 
 /*
- * Partes do cardápio online (/cardapio): topo de marca, navegação, linhas de
- * produto, sacola, "Meus pedidos", perfil. A página Pedir.jsx orquestra; aqui
+ * Partes do cardápio online (/cardapio): topo, abertura com a logo oficial, seções
+ * do cardápio (estilo em pages/pedir.css), sacola, "Meus pedidos", perfil. A página Pedir.jsx orquestra; aqui
  * ficam os blocos de tela.
  */
 
 const SITUACAO = {
-  pendente: { texto: 'Recebido — aguardando a loja confirmar', cor: 'amber' },
+  pendente: { texto: 'Recebido! Esperando a loja confirmar', cor: 'amber' },
   aberto: { texto: 'Confirmado! Seu pedido está em preparo', cor: 'sky' },
   em_preparo: { texto: 'Seu pedido está em preparo', cor: 'sky' },
   pago: { texto: 'Pedido concluído. Obrigado!', cor: 'emerald' },
@@ -52,151 +53,144 @@ const NAV = [
   { id: 'perfil', rotulo: 'Perfil', Icone: User },
 ];
 
-/* ---------------- topo de marca ---------------- */
+/* ---------------- topo e abertura ---------------- */
 
-// O único elemento memorável da página: faixa carvão-profundo, logo, status
-// ao vivo e o brilho de brasa atrás do logo. Nada mais na página leva efeito.
-export function TopoLoja({ loja, vista, setVista, qtdPedidos }) {
-  const [verEndereco, setVerEndereco] = useState(false);
+export function statusLoja(loja) {
+  if (loja.aberto !== false) {
+    const fecha = horaFechamento(loja.horario);
+    return `Aberto agora${fecha ? `, até ${fecha}` : ''}`;
+  }
+  return `Fechado agora${loja.proximaAbertura ? `, abre ${loja.proximaAbertura}` : ''}`;
+}
+
+export function TopoLoja({ loja, vista, setVista, qtdPedidos, categorias = [], ativa, aoIr, marcaOculta, sacola, aoAbrirSacola }) {
   if (!loja) return null;
-  const aberto = loja.aberto !== false;
-  const fecha = horaFechamento(loja.horario);
-  const bairros = loja.bairros ?? [];
-  const menorTaxa = bairros.length ? Math.min(...bairros.map((b) => b.taxa)) : null;
-  const deliveryPausado = loja.delivery === false;
-
-  const status = aberto
-    ? `Aberto agora${fecha ? ` · até ${fecha}` : ''}`
-    : `Fechado${loja.proximaAbertura ? ` · abre ${loja.proximaAbertura}` : ''}`;
-
-  const chip =
-    'inline-flex min-h-9 items-center gap-2 rounded-full border border-rico-light/12 bg-rico-light/8 px-3 text-rotulo font-medium text-rico-light/85';
-  const chipAcao = `${chip} min-h-11 transition-colors hover:bg-rico-light/14`;
-
   return (
-    <header className="relative overflow-hidden bg-carvao-profundo text-rico-light">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-16 -top-24 h-[300px] w-[340px] bg-[radial-gradient(closest-side,rgb(226_110_46/0.42),rgb(179_42_42/0.18)_55%,transparent)] lg:left-[calc(50%-620px)]"
-      />
-      <div className="relative mx-auto w-full max-w-[1120px] px-4 pb-5 pt-[calc(env(safe-area-inset-top,0px)+18px)] sm:px-6 lg:flex lg:items-center lg:gap-6 lg:py-7">
-        <div className="flex items-center gap-4 lg:min-w-0 lg:flex-1 lg:gap-6">
-          <img
-            src="/logo_clean.png"
-            alt="Espetinho do Rico"
-            width="845"
-            height="466"
-            className="h-auto w-[104px] shrink-0 lg:w-[150px]"
-          />
-          <div className="min-w-0">
-            <h1 className="font-display text-2xl leading-tight text-white lg:whitespace-nowrap lg:text-3xl xl:text-4xl">{loja.nome}</h1>
-            <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-rico-light/90" role="status">
-              <span
-                aria-hidden="true"
-                className={`h-2.5 w-2.5 shrink-0 rounded-full ${aberto ? 'bg-ok-claro shadow-[0_0_0_4px_rgb(122_211_166/0.18)]' : 'bg-brasa-clara'}`}
-              />
-              {status}
-            </p>
-          </div>
-        </div>
-
-        {/* Celular: uma linha curta de informação + duas ações */}
-        <p className="mt-4 flex items-center gap-2 text-rotulo font-medium text-rico-light/85 lg:hidden">
-          {deliveryPausado ? (
-            <Store size={16} aria-hidden="true" className="shrink-0 text-brasa-clara" />
-          ) : (
-            <Bike size={16} aria-hidden="true" className="shrink-0 text-brasa-clara" />
-          )}
-          {textoEntrega(deliveryPausado, menorTaxa)}
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2 lg:hidden">
-          {loja.endereco && (
-            <button
-              type="button"
-              className={chipAcao}
-              aria-expanded={verEndereco}
-              onClick={() => setVerEndereco((v) => !v)}
-            >
-              <MapPin size={16} aria-hidden="true" className="text-brasa-clara" /> Ver endereço
-              <ChevronDown size={16} aria-hidden="true" className={`transition-transform ${verEndereco ? 'rotate-180' : ''}`} />
-            </button>
-          )}
-          {loja.whatsapp && (
-            <a className={chipAcao} href={`https://wa.me/${loja.whatsapp}`} target="_blank" rel="noopener noreferrer">
-              <MessageCircle size={16} aria-hidden="true" className="text-brasa-clara" /> WhatsApp
-            </a>
-          )}
-        </div>
-        {verEndereco && loja.endereco && (
-          <div className="mt-3 rounded-xl border border-rico-light/12 bg-rico-light/6 p-3 lg:hidden">
-            <p className="text-sm text-rico-light/90">{loja.endereco}</p>
-            <a
-              className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brasa-clara underline underline-offset-4"
-              href={linkMapa(loja.endereco)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Abrir no Google Maps <ExternalLink size={14} aria-hidden="true" />
-            </a>
-          </div>
-        )}
-
-        {/* Desktop: informações em linha e a navegação vira links no topo */}
-        <div className="hidden lg:flex lg:max-w-[540px] lg:shrink-0 lg:flex-col lg:items-end lg:gap-3">
-          <nav aria-label="Navegação do cardápio" className="flex gap-1.5">
-            {NAV.map(({ id, rotulo }) => (
+    <header className="pedir-topo escuro">
+      <div className="pedir-topo-linha">
+        <button
+          type="button"
+          className={`pedir-marca ${marcaOculta ? 'oculta' : ''}`}
+          onClick={() => {
+            setVista('cardapio');
+            window.scrollTo(0, 0);
+          }}
+          aria-label="Espetinho do Rico, início"
+        >
+          <LogoOficial />
+        </button>
+        <p className="pedir-status" role="status">{statusLoja(loja)}</p>
+        {categorias.length > 0 && (
+          <nav className="pedir-cats sem-barra" aria-label="Categorias">
+            {categorias.map((nome) => (
               <button
-                key={id}
+                key={nome}
                 type="button"
-                onClick={() => setVista(id)}
-                aria-current={vista === id ? 'page' : undefined}
-                className={`relative inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-colors ${
-                  vista === id
-                    ? 'border-rico-light bg-rico-light text-carvao'
-                    : 'border-rico-light/14 bg-rico-light/8 text-rico-light/90 hover:bg-rico-light/14'
-                }`}
+                onClick={() => aoIr(nome)}
+                aria-current={nome === ativa ? 'true' : undefined}
               >
-                {rotulo}
-                {id === 'pedidos' && qtdPedidos > 0 && (
-                  <span className="grid h-5 min-w-5 place-items-center rounded-full bg-rico-red px-1.5 text-xs font-bold text-white">
-                    {qtdPedidos}
-                  </span>
-                )}
+                {nome}
               </button>
             ))}
           </nav>
-          <div className="flex flex-wrap justify-end gap-2">
-            <InfoEntrega deliveryPausado={deliveryPausado} menorTaxa={menorTaxa} className={chip} />
-            {loja.endereco && (
-              <a className={chipAcao} href={linkMapa(loja.endereco)} target="_blank" rel="noopener noreferrer">
-                <MapPin size={16} aria-hidden="true" className="text-brasa-clara" />
-                {loja.endereco}
-              </a>
+        )}
+        <nav className="pedir-links" style={categorias.length ? undefined : { marginLeft: 'auto' }} aria-label="Sua conta">
+          {NAV.filter((n) => n.id !== vista).map(({ id, rotulo }) => (
+            <button key={id} type="button" onClick={() => setVista(id)}>
+              {rotulo}
+              {id === 'pedidos' && qtdPedidos > 0 && ` (${qtdPedidos})`}
+            </button>
+          ))}
+        </nav>
+        {aoAbrirSacola && (
+          <button type="button" className="pedir-sacola" onClick={aoAbrirSacola}>
+            {sacola.itens ? (
+              <>
+                {plural(sacola.itens, 'item', 'itens')}
+                <span className="hidden lg:inline">, {moeda(sacola.subtotal)}</span>
+              </>
+            ) : (
+              'Sacola'
             )}
-            {loja.whatsapp && (
-              <a className={chipAcao} href={`https://wa.me/${loja.whatsapp}`} target="_blank" rel="noopener noreferrer">
-                <MessageCircle size={16} aria-hidden="true" className="text-brasa-clara" /> WhatsApp
-              </a>
-            )}
-          </div>
-        </div>
+          </button>
+        )}
       </div>
     </header>
   );
 }
 
-function textoEntrega(deliveryPausado, menorTaxa) {
-  if (deliveryPausado) return 'Só retirada hoje';
-  return `${menorTaxa != null ? `Entrega a partir de ${moeda(menorTaxa)}` : 'Entrega'} · retirada no local`;
+const resumoItens = (itens) => itens.map((i) => `${i.quantidade}× ${i.nome}`).join(', ');
+
+export function AberturaLoja({ loja, nome, ultimo, aoEscolher, aoRepetir, logoRef }) {
+  const aberta = loja.aberto !== false;
+  const bairros = loja.bairros ?? [];
+  const pausado = loja.delivery === false;
+  const apelido = primeiroNome(nome);
+  const entrega = pausado
+    ? 'Pausado hoje'
+    : bairros.length
+      ? `Desde ${moeda(Math.min(...bairros.map((b) => b.taxa)))}`
+      : 'Taxa combinada na hora';
+  let texto = 'A brasa está acesa. Escolha seu espetinho e receba em casa, ou venha buscar quentinho.';
+  if (!aberta) {
+    texto = loja.proximaAbertura
+      ? `Abrimos ${loja.proximaAbertura}. Escolha com calma: seu pedido fica agendado.`
+      : 'Veja o cardápio e volte no nosso horário para pedir.';
+  } else if (pausado) {
+    texto = 'A brasa está acesa. Hoje estamos só com retirada: peça por aqui e venha buscar quentinho.';
+  }
+  return (
+    <section className="pedir-abertura escuro" aria-label="Boas-vindas">
+      <div className="pedir-placa" ref={logoRef}>
+        <LogoOficial alt="Espetinho do Rico" />
+      </div>
+        <div className="pedir-boas">
+          <h1>
+            <span>{saudacao()}{apelido && `, ${apelido}`}!</span>{' '}
+            <span>{aberta ? 'Puxe uma cadeira.' : loja.proximaAbertura ? 'Já, já a gente abre.' : 'Estamos fechados.'}</span>
+          </h1>
+          <p>{texto}</p>
+        </div>
+        <div className="pedir-jeito">
+          {ultimo?.itens?.length > 0 && (
+            <button type="button" className="de-novo" onClick={() => aoRepetir(ultimo)}>
+              <b>Pedir de novo</b>
+              <span>{resumoItens(ultimo.itens)}</span>
+            </button>
+          )}
+          <button type="button" onClick={() => aoEscolher('DELIVERY')} disabled={pausado}>
+            <b>Receber em casa</b>
+            <span>{entrega}</span>
+          </button>
+          <button type="button" onClick={() => aoEscolher('BALCAO')}>
+            <b>Buscar na loja</b>
+            <span>Retirada grátis</span>
+          </button>
+        </div>
+    </section>
+  );
 }
 
-function InfoEntrega({ deliveryPausado, menorTaxa, className }) {
-  const Icone = deliveryPausado ? Store : Bike;
+export function RodapeLoja({ loja }) {
   return (
-    <span className={className}>
-      <Icone size={16} aria-hidden="true" className="text-brasa-clara" />
-      {textoEntrega(deliveryPausado, menorTaxa)}
-    </span>
+    <footer className="pedir-pe escuro">
+      <div className="pedir-pe-grade">
+        <div>
+          <h2>Venha comer aqui</h2>
+          {loja.endereco && <p>{loja.endereco}</p>}
+          {loja.horario && <p>{loja.horario}</p>}
+          <div className="pedir-pe-acoes">
+            {loja.endereco && (
+              <a href={linkMapa(loja.endereco)} target="_blank" rel="noopener noreferrer">Abrir no mapa</a>
+            )}
+            {loja.whatsapp && (
+              <a href={`https://wa.me/${loja.whatsapp}`} target="_blank" rel="noopener noreferrer">Chamar no WhatsApp</a>
+            )}
+          </div>
+        </div>
+        <LogoOficial />
+      </div>
+    </footer>
   );
 }
 
@@ -261,7 +255,8 @@ export function Stepper({ quantidade, aoMenos, aoMais, nome, maisRef }) {
   );
 }
 
-export function LinhaProduto({ produto, quantidade, aoAdicionar, aoRemover }) {
+// "+" que vira "− 1 +" na própria linha do cardápio.
+function QtdCardapio({ produto, quantidade, aoAdicionar, aoRemover }) {
   // O "+" vira o controle "− 1 +" (e volta) ao mudar a quantidade: o botão
   // focado some e o foco cairia na página. Leva o foco para o botão
   // equivalente, só quando ele de fato se perdeu (teclado e leitor de tela).
@@ -277,78 +272,157 @@ export function LinhaProduto({ produto, quantidade, aoAdicionar, aoRemover }) {
     else if (antes > 0 && quantidade === 0) adicionarRef.current?.focus();
   }, [quantidade]);
 
-  return (
-    <li
-      className={`flex min-h-[72px] items-center gap-3.5 py-3 pl-4 pr-3 transition-colors ${
-        quantidade > 0 ? 'bg-rico-wood/8' : ''
-      }`}
-    >
-      {/* Espaço da foto já previsto no layout (Fase 3). Sem foto, a linha fica
-          só com texto — sem imagem falsa nem placeholder. */}
-      {produto.imagem && (
-        <img
-          src={produto.imagem}
-          alt=""
-          width="88"
-          height="88"
-          loading="lazy"
-          className="h-[88px] w-[88px] shrink-0 rounded-lg object-cover"
-        />
-      )}
-      <div className="min-w-0 flex-1">
-        <p data-nome-produto className="line-clamp-2 text-base font-semibold leading-snug text-carvao">
-          {produto.nome}
-        </p>
-        <p className="mt-0.5 text-sm font-bold text-rico-red tabular-nums">{moeda(produto.preco)}</p>
-      </div>
-      {quantidade > 0 ? (
-        <Stepper quantidade={quantidade} aoMenos={aoRemover} aoMais={aoAdicionar} nome={produto.nome} maisRef={maisRef} />
-      ) : (
-        <button
-          type="button"
-          ref={adicionarRef}
-          onClick={aoAdicionar}
-          aria-label={`Adicionar ${produto.nome}`}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-rico-red text-white transition-[background-color,transform] hover:bg-vinho-profundo active:scale-95"
-        >
-          <Plus size={20} strokeWidth={2.5} aria-hidden="true" />
+  if (!quantidade) {
+    return (
+      <div className="pedir-qtd">
+        <button type="button" key="add" ref={adicionarRef} onClick={aoAdicionar} aria-label={`Adicionar ${produto.nome}`}>
+          <Plus size={22} strokeWidth={3} aria-hidden="true" />
         </button>
-      )}
+      </div>
+    );
+  }
+  return (
+    <div className="pedir-qtd">
+      <button
+        type="button"
+        key="menos"
+        onClick={aoRemover}
+        aria-label={quantidade === 1 ? `Tirar ${produto.nome} da sacola` : `Diminuir ${produto.nome}`}
+      >
+        <Minus size={22} strokeWidth={3} aria-hidden="true" />
+      </button>
+      <span key={`q${quantidade}`} aria-live="polite">{quantidade}</span>
+      <button type="button" key="mais" ref={maisRef} onClick={aoAdicionar} aria-label={`Mais um ${produto.nome}`}>
+        <Plus size={22} strokeWidth={3} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+export function LinhaProduto({ produto, quantidade, aoAdicionar, aoRemover, sozinho = false }) {
+  return (
+    <li className={`pedir-item ${quantidade > 0 ? 'na-sacola' : ''} ${sozinho ? 'sozinho' : ''}`}>
+      {/* Só aparece com foto oficial cadastrada; sem ela, a linha é texto. */}
+      {produto.imagem && <img src={produto.imagem} alt="" width="68" height="68" loading="lazy" />}
+      <h3 data-nome-produto className="nome">{produto.nome}</h3>
+      <QtdCardapio produto={produto} quantidade={quantidade} aoAdicionar={aoAdicionar} aoRemover={aoRemover} />
     </li>
   );
 }
 
-// Esqueleto com o formato real da página (topo, chips e linhas)
+function Preco({ centavos }) {
+  const cent = centavos % 100;
+  return (
+    <p className="pedir-preco" aria-label={moeda(centavos)}>
+      <span aria-hidden="true">
+        <small>R$</small>
+        {Math.floor(centavos / 100)}
+        {cent > 0 && <sup>,{String(cent).padStart(2, '0')}</sup>}
+      </span>
+    </p>
+  );
+}
+
+export function SecaoPorPreco({ itens, qtd, adicionar, remover }) {
+  return agruparPorPreco(itens).map((g) => (
+    <div key={g.preco} className="pedir-faixa">
+      <Preco centavos={g.preco} />
+      <ul className="pedir-grade">
+        {g.itens.map((p) => (
+          <LinhaProduto
+            key={p.id}
+            produto={p}
+            quantidade={qtd[p.id] || 0}
+            aoAdicionar={() => adicionar(p)}
+            aoRemover={() => remover(p.id)}
+            sozinho={g.itens.length === 1}
+          />
+        ))}
+      </ul>
+    </div>
+  ));
+}
+
+export function SecaoTamanhos({ itens, qtd, adicionar }) {
+  return (
+    <ul className="pedir-pratos">
+      {agruparTamanhos(itens).map((g) => (
+        <li key={g.nome}>
+          <h3 data-nome-produto>{g.nome}</h3>
+          <div className="pedir-tam">
+            {g.opcoes.map(({ tamanho, produto }) => {
+              const n = qtd[produto.id] || 0;
+              return (
+                <button
+                  key={produto.id}
+                  type="button"
+                  className={n ? 'na-sacola' : ''}
+                  onClick={() => adicionar(produto)}
+                  aria-label={`Adicionar ${produto.nome}, ${moeda(produto.preco)}${n ? `. Na sacola: ${n}` : ''}`}
+                >
+                  {tamanho && <b>{tamanho} </b>}
+                  {moeda(produto.preco)}
+                  {n > 0 && ` × ${n}`}
+                </button>
+              );
+            })}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function SecaoBebidas({ itens, qtd, adicionar, remover }) {
+  return (
+    <div className="pedir-bebidas">
+      {agruparBebidas(itens).map((g) => (
+        <div key={g.nome}>
+          <h3>{g.nome}</h3>
+          <ul>
+            {g.itens.map((p) => (
+              <li key={p.id}>
+                <span data-nome-produto className="nome">{p.nome}</span>
+                <b>{moeda(p.preco)}</b>
+                <QtdCardapio
+                  produto={p}
+                  quantidade={qtd[p.id] || 0}
+                  aoAdicionar={() => adicionar(p)}
+                  aoRemover={() => remover(p.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---------------- acompanhar o pedido ---------------- */
+
+export function PassosPedido({ status, tipo }) {
+  if (status === 'cancelado') return null;
+  const passos = ['Pedido enviado', 'Na brasa', tipo === 'DELIVERY' ? 'Saiu para entrega' : 'Pronto para buscar'];
+  const feitos = { aberto: 2, em_preparo: 2, entregue: 3, pago: 3 }[status] ?? 1;
+  return (
+    <ol className="pedir-passos">
+      {passos.map((t, i) => (
+        <li key={t} className={i < feitos ? 'feito' : ''} aria-current={i === feitos - 1 ? 'step' : undefined}>
+          {t}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// Enquanto carrega: a logo, no lugar onde ela vai ficar.
 export function EsqueletoCardapio() {
   return (
-    <div className="min-h-dvh bg-creme" aria-busy="true" aria-label="Carregando o cardápio">
-      <div className="bg-carvao-profundo px-4 pb-6 pt-6">
-        <div className="mx-auto flex max-w-[1120px] items-center gap-4">
-          <div className="h-14 w-[104px] rounded-xl bg-rico-light/10" />
-          <div className="flex-1 space-y-3">
-            <div className="h-6 w-48 max-w-full rounded bg-rico-light/12" />
-            <div className="h-4 w-32 rounded bg-rico-light/10" />
-          </div>
-        </div>
-      </div>
-      <div className="mx-auto max-w-[1120px] animate-pulse px-4 pt-4 sm:px-6">
-        <div className="flex gap-2">
-          {[96, 112, 84].map((w) => (
-            <div key={w} className="h-11 rounded-full bg-creme-escuro" style={{ width: w }} />
-          ))}
-        </div>
-        <div className="mt-6 h-6 w-36 rounded bg-creme-escuro" />
-        <div className="mt-3 overflow-hidden rounded-2xl border border-rico-wood/30 bg-white lg:max-w-[720px]">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="flex items-center gap-3 border-t border-creme-escuro px-4 py-4 first:border-t-0">
-              <div className="flex-1 space-y-2">
-                <div className="h-4 w-2/3 rounded bg-creme-escuro" />
-                <div className="h-3.5 w-16 rounded bg-creme-escuro" />
-              </div>
-              <div className="h-11 w-11 rounded-lg bg-creme-escuro" />
-            </div>
-          ))}
-        </div>
+    <div className="pedir" aria-busy="true" aria-label="Carregando o cardápio">
+      <div className="pedir-topo"><div className="pedir-topo-linha" /></div>
+      <div className="pedir-abertura min-h-dvh">
+        <div className="pedir-placa"><LogoOficial /></div>
       </div>
     </div>
   );
@@ -424,7 +498,7 @@ export function BarraSacola({ totalItens, subtotal, aoAbrir }) {
       <button
         type="button"
         onClick={aoAbrir}
-        className="flex h-[58px] w-full items-center gap-3 rounded-2xl bg-rico-red px-4 text-white shadow-media transition-transform active:scale-[0.99]"
+        className="flex h-[58px] w-full items-center gap-3 rounded-full bg-carvao px-6 text-white shadow-media transition-transform active:scale-[0.99]"
         aria-label={`Ver sacola: ${plural(totalItens, 'item', 'itens')}, ${moeda(subtotal)}`}
       >
         <span className="grid h-8 min-w-8 place-items-center rounded-lg bg-white/18 px-1.5 text-sm font-bold tabular-nums">
@@ -439,7 +513,7 @@ export function BarraSacola({ totalItens, subtotal, aoAbrir }) {
 
 /* ---------------- meus pedidos e perfil ---------------- */
 
-export function MeusPedidos({ lista, onIrAoCardapio }) {
+export function MeusPedidos({ lista, onIrAoCardapio, aoRepetir }) {
   const [mapa, setMapa] = useState({});
   useEffect(() => {
     if (lista.length === 0) return undefined;
@@ -499,6 +573,16 @@ export function MeusPedidos({ lista, onIrAoCardapio }) {
                     {s ? s.texto : p.codigo ? 'Atualizando…' : 'Status indisponível (pedido antigo)'}
                   </span>
                 </div>
+                {p.itens?.length > 0 && <p className="mt-2 text-sm text-carvao">{resumoItens(p.itens)}</p>}
+                {aoRepetir && p.itens?.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => aoRepetir(p)}
+                    className="mt-3 min-h-11 rounded-full bg-rico-red px-5 text-sm font-semibold text-white hover:bg-vinho-profundo"
+                  >
+                    Pedir de novo
+                  </button>
+                )}
               </li>
             );
           })}

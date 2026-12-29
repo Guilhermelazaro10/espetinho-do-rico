@@ -1,10 +1,10 @@
-const AppError = require('../errors/AppError');
 const { ipDoCliente } = require('../lib/rede');
+const { criarLimite } = require('../lib/limiteTentativas');
 
 /*
  * Limite de tentativas de login por IP (anti força-bruta de PIN), em memória.
  * Sem dependência externa. Após MAX falhas, bloqueia com backoff crescente.
- * Sucesso zera o contador.
+ * Sucesso zera os erros seguidos, mas não o teto por hora.
  */
 const MAX_FALHAS = 5;
 const JANELA_MS = 15 * 60 * 1000; // falhas expiram após 15 min de inatividade
@@ -24,8 +24,15 @@ const BLOQUEIO_GLOBAL_MS = 60 * 1000;
 const VALIDADE_CONHECIDO_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_CONHECIDOS = 500;
 
-const registros = new Map(); // ip -> { falhas, ultimaEm, bloqueadoAte }
-let ultimaLimpeza = 0;
+const MAX_POR_HORA = 30; // por IP, acertando ou não no meio
+const porIp = criarLimite({
+  maxSeguidas: MAX_FALHAS,
+  janelaMs: JANELA_MS,
+  bloqueioBaseMs: BLOQUEIO_BASE_MS,
+  bloqueioMaxMs: BLOQUEIO_MAX_MS,
+  maxPorHora: MAX_POR_HORA,
+});
+let emVooGlobal = 0; // tentativas de IP desconhecido ainda sendo conferidas
 let falhasGlobais = []; // instantes das falhas no último minuto (no máx. ~31)
 let bloqueioGlobalAte = 0;
 const conhecidos = new Map(); // ip -> último login certo (ordem = mais antigo primeiro)
@@ -35,17 +42,6 @@ function ipConhecido(ip, agora) {
   return em != null && agora - em <= VALIDADE_CONHECIDO_MS;
 }
 
-// Remove IPs inativos além da janela (impede o Map crescer pra sempre).
-function limpar(agora) {
-  if (agora - ultimaLimpeza < JANELA_MS) return;
-  ultimaLimpeza = agora;
-  for (const [ip, reg] of registros) {
-    if (agora - reg.ultimaEm > JANELA_MS && (!reg.bloqueadoAte || agora >= reg.bloqueadoAte)) {
-      registros.delete(ip);
-    }
-  }
-}
-
 // Balde por IP real do cliente. O header CF-Connecting-IP só entra quando há
 // proxy declarado (TRUST_PROXY) — sem isso qualquer um trocaria o header a
 // cada tentativa e cairia num balde novo, anulando o bloqueio. Ver lib/rede.
@@ -53,39 +49,31 @@ function chave(req) {
   return ipDoCliente(req);
 }
 
-function erroBloqueio(ate, agora) {
-  const seg = Math.ceil((ate - agora) / 1000);
-  return new AppError(`Muitas tentativas. Aguarde ${seg}s e tente novamente.`, 429);
+// Reserva a tentativa ANTES de conferir o PIN (ver lib/limiteTentativas)
+function entrar(req) {
+  const agora = Date.now();
+  const k = chave(req);
+  const conhecido = ipConhecido(k, agora);
+  if (!conhecido) {
+    falhasGlobais = falhasGlobais.filter((t) => agora - t < JANELA_GLOBAL_MS);
+    if (agora < bloqueioGlobalAte) throw porIp.erroBloqueio(bloqueioGlobalAte, agora);
+    if (falhasGlobais.length + emVooGlobal > MAX_FALHAS_GLOBAL) throw porIp.erroBloqueio(agora + 1000, agora);
+  }
+  porIp.entrar(k);
+  req.tentativaLogin = { chave: k, conhecido };
+  if (!conhecido) emVooGlobal += 1;
 }
 
-function verificar(req) {
-  const agora = Date.now();
-  if (agora < bloqueioGlobalAte && !ipConhecido(chave(req), agora)) {
-    throw erroBloqueio(bloqueioGlobalAte, agora);
-  }
-  limpar(agora);
-  const reg = registros.get(chave(req));
-  if (!reg) return;
-  if (agora - reg.ultimaEm > JANELA_MS) {
-    registros.delete(chave(req));
-    return;
-  }
-  if (reg.bloqueadoAte && agora < reg.bloqueadoAte) throw erroBloqueio(reg.bloqueadoAte, agora);
+function sair(req) {
+  if (!req.tentativaLogin) return;
+  porIp.sair(req.tentativaLogin.chave);
+  if (!req.tentativaLogin.conhecido) emVooGlobal -= 1;
+  req.tentativaLogin = null;
 }
 
 function falhou(req) {
-  const k = chave(req);
   const agora = Date.now();
-  const reg = registros.get(k) ?? { falhas: 0, ultimaEm: agora, bloqueadoAte: 0 };
-  reg.falhas += 1;
-  reg.ultimaEm = agora;
-  if (reg.falhas >= MAX_FALHAS) {
-    const excedente = reg.falhas - MAX_FALHAS;
-    const duracao = Math.min(BLOQUEIO_BASE_MS * 2 ** excedente, BLOQUEIO_MAX_MS);
-    reg.bloqueadoAte = agora + duracao;
-  }
-  registros.set(k, reg);
-
+  porIp.falhou(chave(req));
   falhasGlobais = falhasGlobais.filter((t) => agora - t < JANELA_GLOBAL_MS);
   falhasGlobais.push(agora);
   if (falhasGlobais.length > MAX_FALHAS_GLOBAL) {
@@ -96,7 +84,7 @@ function falhou(req) {
 
 function ok(req) {
   const k = chave(req);
-  registros.delete(k);
+  porIp.ok(k);
   conhecidos.delete(k); // reinserir move para o fim (mais recente)
   conhecidos.set(k, Date.now());
   if (conhecidos.size > MAX_CONHECIDOS) conhecidos.delete(conhecidos.keys().next().value);
@@ -104,10 +92,11 @@ function ok(req) {
 
 // Para os testes não vazarem estado entre suítes
 function _resetar() {
-  registros.clear();
+  porIp.resetar();
+  emVooGlobal = 0;
   falhasGlobais = [];
   bloqueioGlobalAte = 0;
   conhecidos.clear();
 }
 
-module.exports = { verificar, falhou, ok, _resetar, MAX_FALHAS };
+module.exports = { entrar, sair, falhou, ok, _resetar, MAX_FALHAS };

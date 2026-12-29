@@ -55,8 +55,8 @@ export default function Equipe({ sessao, aoSair }) {
   async function trocarMeuPin(e) {
     e.preventDefault();
     const souGerente = ehGerente(sessao);
-    if (souGerente ? !/^\d{6}$/.test(trocaPin.novo) : !/^\d{4,6}$/.test(trocaPin.novo)) {
-      notificar.erro('PIN inválido', souGerente ? 'PIN de gerente deve ter 6 dígitos' : 'O novo PIN deve ter de 4 a 6 dígitos');
+    if (souGerente ? !/^\d{6}$/.test(trocaPin.novo) : !/^\d{4,5}$/.test(trocaPin.novo)) {
+      notificar.erro('PIN inválido', souGerente ? 'PIN de gerente deve ter 6 dígitos' : 'O novo PIN deve ter 4 ou 5 dígitos');
       return;
     }
     try {
