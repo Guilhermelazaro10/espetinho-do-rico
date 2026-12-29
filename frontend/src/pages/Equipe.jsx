@@ -147,30 +147,28 @@ export default function Equipe({ sessao, aoSair }) {
       {/* grid-cols-1 = minmax(0,1fr): sem isso o min-w da tabela estica a página no celular */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
         <section className="space-y-4">
-          <div className="rounded-xl border border-rico-wood/25 bg-white/85 p-5 shadow-media ring-1 ring-rico-wood/10">
+          <div className="rounded-xl bg-white p-5">
             <div className="flex items-start gap-3">
-              <span className="rounded-xl bg-rico-red/10 p-3 text-rico-red">
-                <Smartphone size={22} />
-              </span>
+              <Smartphone size={26} className="mt-0.5 shrink-0 text-rico-red" aria-hidden="true" />
               <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-bold text-rico-dark">
+                <h2 className="font-display text-xl text-carvao">
                   Acesso dos garçons
                 </h2>
-                <p className="mt-1 text-sm font-semibold text-carvao-suave">
+                <p className="mt-1 text-sm text-carvao-suave">
                   Link atual para celulares na mesma rede Wi-Fi do caixa.
                 </p>
               </div>
             </div>
 
-            <div className="mt-4 rounded-xl bg-rico-dark p-3 text-rico-light">
-              <p className="flex items-center gap-2 text-rotulo font-semibold text-rico-wood">
+            <div className="mt-4 rounded-xl bg-fundo p-4 text-carvao">
+              <p className="flex items-center gap-2 text-rotulo font-semibold text-carvao-suave">
                 <Wifi size={14} /> Rede atual
               </p>
               <p className="mt-1 break-all text-sm font-bold">
                 {rede?.urlPreferencialGarcom ?? 'Detectando rede local...'}
               </p>
               {rede?.nomeComputador && (
-                <p className="mt-1 text-xs font-semibold text-rico-light/75">
+                <p className="mt-1 text-xs text-carvao-suave">
                   {rede.nomeComputador} - porta {rede.porta}
                 </p>
               )}
@@ -181,7 +179,7 @@ export default function Equipe({ sessao, aoSair }) {
                 type="button"
                 onClick={copiarLinkGarcom}
                 disabled={!rede?.urlPreferencialGarcom}
-                className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-rico-red text-sm font-semibold text-white transition-colors hover:bg-vinho-profundo disabled:bg-creme-escuro disabled:text-carvao-suave"
+                className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-rico-red text-sm font-semibold text-white transition-colors hover:bg-vinho-profundo disabled:bg-creme-escuro disabled:text-carvao-suave"
               >
                 <Copy size={17} /> Copiar
               </button>
@@ -189,7 +187,7 @@ export default function Equipe({ sessao, aoSair }) {
                 type="button"
                 onClick={compartilharLinkGarcom}
                 disabled={!rede?.urlPreferencialGarcom}
-                className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-rico-wood/45 bg-white text-sm font-semibold text-carvao transition-colors hover:bg-creme-escuro disabled:border-transparent disabled:bg-creme-escuro disabled:text-carvao-suave"
+                className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-fundo text-sm font-semibold text-carvao transition-colors hover:bg-creme-escuro disabled:bg-creme-escuro disabled:text-carvao-suave"
               >
                 <Share2 size={17} /> Enviar
               </button>
@@ -197,20 +195,19 @@ export default function Equipe({ sessao, aoSair }) {
 
             <a
               href={rede?.urlPreferencialGarcom ?? '#/garcom'}
-              className="mt-2 flex h-11 items-center justify-center gap-2 rounded-xl bg-rico-wood/14 text-sm font-bold text-rico-dark ring-1 ring-rico-wood/30"
+              className="mt-2 flex h-11 items-center justify-center gap-2 rounded-full bg-ouro text-sm font-bold text-carvao hover:bg-[#ffca3a]"
             >
               <ExternalLink size={16} /> Abrir modo garçom
             </a>
           </div>
 
-          <form onSubmit={cadastrar} className="rounded-xl bg-rico-dark p-5 text-rico-light shadow-media">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-rico-light/85">
-              <Users size={16} aria-hidden="true" /> Novo funcionário
+          <form onSubmit={cadastrar} className="rounded-2xl bg-white p-5">
+            <h2 className="flex items-center gap-2 font-display text-xl text-carvao">
+              <Users size={20} className="text-rico-red" aria-hidden="true" /> Novo funcionário
             </h2>
             <div className="mt-4 space-y-3">
-              <Campo tom="escuro" rotulo="Nome" value={form.nome} onChange={(e) => alterar('nome', e.target.value)} required autoComplete="off" />
+              <Campo rotulo="Nome" value={form.nome} onChange={(e) => alterar('nome', e.target.value)} required autoComplete="off" />
               <Campo
-                tom="escuro"
                 como="select"
                 rotulo="Papel"
                 value={form.papel}
@@ -221,7 +218,6 @@ export default function Equipe({ sessao, aoSair }) {
                 <option value={PAPEIS.GERENTE}>Gerente</option>
               </Campo>
               <Campo
-                tom="escuro"
                 como="select"
                 rotulo="Dígitos do PIN"
                 value={form.tamanhoPin}
@@ -233,13 +229,13 @@ export default function Equipe({ sessao, aoSair }) {
                 <option value={6}>6 dígitos</option>
               </Campo>
             </div>
-            <button type="submit" className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-rico-red font-semibold text-white transition-colors hover:bg-vinho-profundo">
+            <button type="submit" className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-rico-red font-semibold text-white transition-colors hover:bg-vinho-profundo">
               <Plus size={17} /> Cadastrar
             </button>
           </form>
 
-          <form onSubmit={trocarMeuPin} className="rounded-xl border border-rico-wood/25 bg-white/85 p-5 shadow-suave ring-1 ring-rico-wood/10">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-rico-dark">
+          <form onSubmit={trocarMeuPin} className="rounded-xl bg-white p-5">
+            <h2 className="flex items-center gap-2 font-display text-xl text-carvao">
               <KeyRound size={16} className="text-rico-red" /> Trocar meu PIN
             </h2>
             <div className="mt-3 grid grid-cols-2 gap-3">
@@ -262,13 +258,13 @@ export default function Equipe({ sessao, aoSair }) {
                 maxLength={6}
               />
             </div>
-            <button type="submit" className="mt-4 min-h-11 w-full rounded-lg bg-carvao text-sm font-semibold text-creme transition-colors hover:bg-carvao-claro">
+            <button type="submit" className="mt-4 min-h-11 w-full rounded-full bg-carvao-profundo text-sm font-semibold text-creme transition-colors hover:bg-vinho-medio">
               Atualizar meu PIN
             </button>
           </form>
 
           {pinGerado && (
-            <div className="rounded-2xl bg-carvao p-5 text-creme shadow-suave" role="status">
+            <div className="rounded-2xl bg-carvao-profundo p-5 text-creme" role="status">
               <p className="flex items-center gap-2 text-rotulo font-semibold text-creme/80">
                 <KeyRound size={15} /> PIN gerado
               </p>
@@ -278,21 +274,19 @@ export default function Equipe({ sessao, aoSair }) {
           )}
         </section>
 
-        <section className="rounded-xl bg-white/80 shadow-media ring-1 ring-rico-wood/25">
-          <div className="flex items-center justify-between gap-3 border-b border-rico-wood/25 px-5 py-4">
+        <section className="self-start overflow-hidden rounded-2xl bg-white">
+          <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-5">
             <div>
-              <h2 className="text-sm font-bold text-rico-dark">
+              <h2 className="font-display text-xl text-carvao">
                 Garçons e gerentes
               </h2>
-              <p className="text-sm font-semibold text-carvao-suave">{plural(ativos, 'ativo', 'ativos')}</p>
+              <p className="text-sm text-carvao-suave">{plural(ativos, 'ativo', 'ativos')}</p>
             </div>
-            <span className="rounded-lg bg-rico-red/10 p-2 text-rico-red">
-              <ShieldCheck size={20} />
-            </span>
+            <ShieldCheck size={24} className="shrink-0 text-rico-red" aria-hidden="true" />
           </div>
 
           {/* Celular: um card por pessoa — nada escondido em rolagem lateral */}
-          <ul className="divide-y divide-creme-escuro md:hidden">
+          <ul className="divide-y divide-fundo md:hidden">
             {usuarios.map((usuario) => (
               <li key={usuario.id} className="flex flex-col gap-3 px-4 py-4">
                 <div className="flex items-start justify-between gap-3">
@@ -307,14 +301,14 @@ export default function Equipe({ sessao, aoSair }) {
                     <button
                       type="button"
                       onClick={() => novoPin(usuario)}
-                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-carvao text-sm font-semibold text-creme hover:bg-carvao-claro"
+                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-carvao-profundo text-sm font-semibold text-creme hover:bg-vinho-medio"
                     >
                       <KeyRound size={16} aria-hidden="true" /> Novo PIN
                     </button>
                     <button
                       type="button"
                       onClick={() => desligar(usuario)}
-                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-white text-sm font-semibold text-rico-red ring-1 ring-inset ring-rico-red/40 hover:bg-erro-fundo"
+                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-erro-fundo text-sm font-semibold text-rico-red"
                     >
                       <UserMinus size={16} aria-hidden="true" /> Desligar
                     </button>
@@ -326,7 +320,7 @@ export default function Equipe({ sessao, aoSair }) {
 
           <div className="hidden md:block">
             <table className="w-full text-left">
-              <thead className="bg-creme-escuro text-rotulo font-semibold text-carvao">
+              <thead className="bg-fundo text-rotulo font-semibold text-carvao-suave">
                 <tr>
                   <th scope="col" className="px-5 py-3">Nome</th>
                   <th scope="col" className="px-5 py-3">Papel</th>
@@ -334,7 +328,7 @@ export default function Equipe({ sessao, aoSair }) {
                   <th scope="col" className="px-5 py-3 text-right">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-creme-escuro">
+              <tbody className="divide-y divide-fundo">
                 {usuarios.map((usuario) => (
                   <tr key={usuario.id} className={usuario.ativo ? '' : 'bg-creme'}>
                     <td className={`px-5 py-3 font-bold ${usuario.ativo ? 'text-carvao' : 'text-carvao-suave'}`}>{usuario.nome}</td>
@@ -349,14 +343,14 @@ export default function Equipe({ sessao, aoSair }) {
                             <button
                               type="button"
                               onClick={() => novoPin(usuario)}
-                              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-carvao px-3.5 text-sm font-semibold text-creme hover:bg-carvao-claro"
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-carvao-profundo px-3.5 text-sm font-semibold text-creme hover:bg-vinho-medio"
                             >
                               <KeyRound size={16} aria-hidden="true" /> Novo PIN
                             </button>
                             <button
                               type="button"
                               onClick={() => desligar(usuario)}
-                              className="grid h-11 w-11 place-items-center rounded-lg text-rico-red hover:bg-erro-fundo"
+                              className="grid h-11 w-11 place-items-center rounded-full text-rico-red hover:bg-erro-fundo"
                               aria-label={`Desligar ${usuario.nome}`}
                               title="Desligar"
                             >

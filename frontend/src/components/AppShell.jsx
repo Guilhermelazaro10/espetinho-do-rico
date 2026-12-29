@@ -8,6 +8,7 @@ import { ehGerente, PAPEIS } from '../lib/constantes';
 import { baseUrl, ehNativo } from '../lib/servidor';
 import { tocarCampainha } from '../lib/som';
 import Sheet from '../ui/Sheet';
+import LogoOficial from './LogoOficial';
 
 // Ordem do menu lateral (desktop). No celular, `fixo` define os 4 destinos
 // da barra; o resto vai para o "Mais". Rotas e permissões não mudaram.
@@ -65,20 +66,12 @@ export default function AppShell({ children, titulo, tituloCurto, acoes = null, 
   }, []);
 
   return (
-    <div className="flex min-h-dvh bg-creme">
+    <div className="flex min-h-dvh bg-fundo">
       <ToasterGlobal />
 
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-carvao text-creme lg:flex">
-        <div className="px-3 pb-2 pt-5">
-          <div className="rounded-2xl border border-creme/10 bg-creme/6 px-3 py-3.5">
-            <img
-              src="/logo_clean.png"
-              alt="Espetinho do Rico"
-              width="845"
-              height="466"
-              className="mx-auto h-auto w-[150px]"
-            />
-          </div>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-carvao-profundo text-creme lg:flex">
+        <div className="px-7 pb-1 pt-6">
+          <LogoOficial alt="Espetinho do Rico" />
         </div>
 
         <nav aria-label="Navegação principal" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
@@ -89,8 +82,8 @@ export default function AppShell({ children, titulo, tituloCurto, acoes = null, 
                 key={href}
                 href={href}
                 aria-current={ativa ? 'page' : undefined}
-                className={`flex min-h-11 items-center gap-3 rounded-lg px-3.5 text-sm font-semibold transition-colors ${
-                  ativa ? 'bg-rico-red text-white' : 'text-creme/80 hover:bg-creme/8 hover:text-creme'
+                className={`flex min-h-11 items-center gap-3 rounded-full px-4 text-sm font-semibold transition-colors ${
+                  ativa ? 'bg-ouro text-carvao' : 'text-white hover:bg-white/10'
                 }`}
               >
                 <Icone size={20} aria-hidden="true" />
@@ -100,17 +93,17 @@ export default function AppShell({ children, titulo, tituloCurto, acoes = null, 
           })}
         </nav>
 
-        <div className="mx-3 flex items-center justify-between gap-2 border-t border-creme/10 px-1.5 py-4">
+        <div className="mx-3 flex items-center justify-between gap-2 px-3 py-4">
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-white">{sessao?.usuario?.nome}</p>
-            <p className="text-xs font-semibold text-rico-wood">
+            <p className="text-rotulo text-white/85">
               {NOME_PAPEL[sessao?.usuario?.papel] ?? sessao?.usuario?.papel}
             </p>
           </div>
           <button
             type="button"
             onClick={aoSair}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-creme/14 text-creme/80 transition-colors hover:bg-rico-red hover:text-white"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-rico-red"
             aria-label="Sair"
             title="Sair"
           >
@@ -120,9 +113,9 @@ export default function AppShell({ children, titulo, tituloCurto, acoes = null, 
       </aside>
 
       <div className="flex min-h-dvh w-full min-w-0 flex-col lg:pl-[248px]">
-        <header className="safe-area-top sticky top-0 z-20 border-b border-rico-wood/30 bg-creme">
+        <header className="safe-area-top sticky top-0 z-20 bg-fundo">
           <div className="mx-auto flex min-h-16 w-full max-w-[1440px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:min-h-[72px] lg:px-8">
-            <h1 className="min-w-0 truncate font-display text-xl text-carvao sm:text-2xl">
+            <h1 className="min-w-0 truncate font-display text-[clamp(1.1rem,5.6vw,1.5rem)] text-carvao sm:text-3xl">
               {tituloCurto ? (
                 <>
                   <span className="sm:hidden">{tituloCurto}</span>
@@ -137,7 +130,7 @@ export default function AppShell({ children, titulo, tituloCurto, acoes = null, 
               <button
                 type="button"
                 onClick={aoSair}
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-carvao-suave transition-colors hover:bg-erro-fundo hover:text-rico-red lg:hidden"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-carvao-suave transition-colors hover:bg-erro-fundo hover:text-rico-red lg:hidden"
                 aria-label="Sair"
                 title="Sair"
               >
@@ -147,13 +140,13 @@ export default function AppShell({ children, titulo, tituloCurto, acoes = null, 
           </div>
         </header>
 
-        <main className="safe-area-content-bottom mx-auto w-full min-w-0 max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:pb-8">
+        <main className="safe-area-content-bottom mx-auto w-full min-w-0 max-w-[1440px] flex-1 px-4 pb-6 pt-3 sm:px-6 lg:px-8 lg:pb-8">
           {children}
         </main>
       </div>
 
       <nav
-        className="safe-area-bottom-nav fixed inset-x-0 bottom-0 z-30 grid border-t border-rico-wood/30 bg-creme px-1 pt-1 lg:hidden"
+        className="safe-area-bottom-nav fixed inset-x-0 bottom-0 z-30 grid bg-white px-1 pt-1 lg:hidden"
         style={{ gridTemplateColumns: `repeat(${fixos.length + (extras.length ? 1 : 0)}, minmax(0, 1fr))` }}
         aria-label="Navegação principal"
       >
@@ -181,10 +174,10 @@ export default function AppShell({ children, titulo, tituloCurto, acoes = null, 
                   href={href}
                   onClick={() => setMaisAberto(false)}
                   aria-current={ativa ? 'page' : undefined}
-                  className={`flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold transition-colors ${
+                  className={`flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-2xl text-sm font-semibold transition-colors ${
                     ativa
-                      ? 'border-rico-red bg-erro-fundo text-rico-red'
-                      : 'border-rico-wood/35 bg-white text-carvao hover:bg-creme-escuro'
+                      ? 'bg-ouro text-carvao'
+                      : 'bg-fundo text-carvao hover:bg-creme-escuro'
                   }`}
                 >
                   <Icone size={22} aria-hidden="true" />
@@ -201,11 +194,11 @@ export default function AppShell({ children, titulo, tituloCurto, acoes = null, 
 
 function ItemBarra({ href, rotulo, Icone, ativa, aoClicar, expandido }) {
   const classe = `flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 text-xs font-semibold transition-colors ${
-    ativa ? 'text-rico-red' : 'text-carvao-suave hover:text-carvao'
+    ativa ? 'text-carvao' : 'text-carvao-suave hover:text-carvao'
   }`;
   const conteudo = (
     <>
-      <span className={`grid h-7 w-12 place-items-center rounded-full ${ativa ? 'bg-erro-fundo' : ''}`}>
+      <span className={`grid h-7 w-12 place-items-center rounded-full ${ativa ? 'bg-ouro' : ''}`}>
         <Icone size={21} strokeWidth={ativa ? 2.4 : 2} aria-hidden="true" />
       </span>
       <span className="max-w-full truncate leading-none">{rotulo}</span>

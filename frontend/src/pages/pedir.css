@@ -22,6 +22,24 @@ body.tema-pedir {
   --color-carvao-profundo: var(--vinho);
   --color-rico-wood: #a08c85;
   --font-display: 'Alfa Slab One', serif;
+  /* valores próprios desta tela, para ela não mudar junto com o PDV */
+  --color-rico-light: #fffcf7;
+  --color-rico-dark: #3f2b1d;
+  --color-vinho: #b32a2a;
+  --color-vinho-claro: #ca3c3c;
+  --color-carvao-claro: #6d4f37;
+  --color-brasa: #d4a96e;
+  --color-brasa-clara: #f0c583;
+  --color-atencao: #9a6412;
+  --color-erro: #b32a2a;
+  --color-erro-fundo: #fbeaea;
+  --radius-md: 10px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 14px;
+  --radius-3xl: 20px;
+  --shadow-suave: 0 1px 2px rgb(63 43 29 / 0.05), 0 8px 24px rgb(63 43 29 / 0.08);
+  --shadow-media: 0 8px 20px rgb(63 43 29 / 0.1), 0 18px 48px rgb(63 43 29 / 0.12);
   --m: clamp(16px, 3vw, 48px);
   --mola: cubic-bezier(0.22, 1, 0.36, 1);
   background: #fff;

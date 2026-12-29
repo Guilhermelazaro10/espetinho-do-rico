@@ -29,7 +29,7 @@ describe('MesaCard — status visual das mesas', () => {
     expect(screen.getByText('Conta')).toBeTruthy();
     expect(botao.getAttribute('title')).toBe('Conta solicitada');
     expect(botao.getAttribute('aria-label')).toContain('Conta solicitada');
-    expect(botao.className).toContain('border-atencao');
+    expect(botao.className).toContain('bg-ouro');
   });
 
   it('status legado "fechando" cai no estilo de conta', () => {

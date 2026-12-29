@@ -4,11 +4,11 @@ import { desdeMin } from '../lib/datas';
 import { STATUS_MESA } from '../lib/constantes';
 
 /*
- * Card de mesa do mapa do salão. O status aparece por cor de fundo + borda +
- * selo curto (o texto completo fica no aria-label e no title):
- *   Livre   → branco, borda madeira
- *   Ocupada → fundo e borda vinho
- *   Conta   → fundo e borda âmbar (conta solicitada/impressa)
+ * Card de mesa do mapa do salão. O estado é a cor do card inteiro, para achar
+ * a mesa de longe (o texto completo fica no aria-label e no title):
+ *   Livre   → branco
+ *   Ocupada → vermelho, letra branca
+ *   Conta   → amarelo (conta solicitada/impressa)
  *
  * Faixas fixas: topo (selo), centro (número) e base (tempo e valor). O card
  * tem sempre a mesma altura e o número fica sempre no mesmo lugar, com ou sem
@@ -16,20 +16,17 @@ import { STATUS_MESA } from '../lib/constantes';
  */
 const ESTILOS = {
   [STATUS_MESA.LIVRE]: {
-    card: 'border-rico-wood/40 bg-white hover:border-rico-wood',
-    selo: 'bg-ok-fundo text-ok',
+    card: 'border-white bg-white text-carvao hover:border-creme-escuro',
     curto: 'Livre',
     completo: 'Livre',
   },
   [STATUS_MESA.OCUPADA]: {
-    card: 'border-rico-red bg-erro-fundo',
-    selo: 'bg-white text-rico-red',
+    card: 'border-rico-red bg-rico-red text-white hover:border-vinho-profundo hover:bg-vinho-profundo',
     curto: 'Ocupada',
     completo: 'Ocupada',
   },
   [STATUS_MESA.AGUARDANDO_PAGAMENTO]: {
-    card: 'border-atencao bg-atencao-fundo',
-    selo: 'bg-white text-atencao',
+    card: 'border-ouro bg-ouro text-carvao',
     curto: 'Conta',
     completo: 'Conta solicitada',
   },
@@ -62,35 +59,35 @@ export default function MesaCard({ mesa, total, desde, selecionada, aoClicar }) 
       aria-label={rotulo}
       aria-pressed={selecionada || undefined}
       title={estilo.completo}
-      className={`grid h-[148px] w-full grid-rows-[24px_1fr_40px] rounded-2xl border-2 px-3 pb-2 pt-3 text-center shadow-suave transition-colors ${estilo.card} ${
-        selecionada ? 'outline-3 outline-offset-2 outline-rico-red/40' : ''
+      className={`grid h-[148px] w-full grid-rows-[24px_1fr_42px] rounded-2xl border-2 px-3.5 pb-2.5 pt-3 text-center transition-colors ${estilo.card} ${
+        selecionada ? 'outline-4 outline-offset-2 outline-carvao-profundo' : ''
       }`}
     >
-      {/* Topo: selo curto (nunca quebra) e o 10% quando a taxa está ativa */}
+      {/* Topo: estado curto (nunca quebra) e o 10% quando a taxa está ativa */}
       <span className="flex items-center justify-between gap-1">
-        <span className={`inline-flex h-6 items-center whitespace-nowrap rounded-full px-2.5 text-xs font-bold ${estilo.selo}`}>
+        <span className="whitespace-nowrap text-rotulo font-semibold">
           {estilo.curto}
         </span>
         {mesa.taxaAtiva && (
-          <span className="inline-flex h-6 items-center rounded-full border border-carvao/20 bg-white/70 px-2 text-xs font-bold text-carvao tabular-nums">
+          <span className="inline-flex h-6 items-center rounded-full bg-white px-2 text-xs font-bold text-carvao tabular-nums">
             10%
           </span>
         )}
       </span>
 
       {/* Centro: número sempre no mesmo lugar */}
-      <span className="flex items-center justify-center font-display text-4xl leading-none text-carvao tabular-nums">
+      <span className="flex items-center justify-center font-display text-[2.75rem] leading-none tabular-nums">
         {numero}
       </span>
 
       {/* Base: tempo e valor (vazia na mesa livre, mas ocupa o mesmo espaço) */}
-      <span className="flex flex-col items-center justify-end gap-0.5 border-t border-carvao/10 pt-1">
+      <span className="flex flex-col items-center justify-end gap-1">
         {ocupada && desde && (
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-carvao-suave">
+          <span className="inline-flex items-center gap-1 text-rotulo font-medium leading-none">
             <Clock size={12} aria-hidden="true" /> {desdeMin(desde)}
           </span>
         )}
-        {total > 0 && <span className="text-sm font-bold leading-none text-rico-red tabular-nums">{moeda(total)}</span>}
+        {total > 0 && <span className="text-lg font-bold leading-none tabular-nums">{moeda(total)}</span>}
       </span>
     </button>
   );

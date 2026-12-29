@@ -137,7 +137,7 @@ export default function Cardapio({ sessao, aoSair }) {
   return (
     <AppShell titulo="Cardápio" acoes={acoes} sessao={sessao} aoSair={aoSair}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg bg-white px-3 ring-1 ring-inset ring-rico-wood/45 focus-within:ring-2 focus-within:ring-rico-red sm:max-w-sm">
+        <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-white px-4 focus-within:ring-2 focus-within:ring-rico-red sm:max-w-sm">
           <Search size={18} className="shrink-0 text-carvao-suave" aria-hidden="true" />
           <span className="sr-only">Buscar item</span>
           <input
@@ -154,7 +154,7 @@ export default function Cardapio({ sessao, aoSair }) {
       </div>
 
       {/* Celular: linhas compactas com menu de ações */}
-      <ul className="mt-4 divide-y divide-creme-escuro overflow-hidden rounded-2xl border border-rico-wood/30 bg-white md:hidden">
+      <ul className="mt-4 divide-y divide-fundo overflow-hidden rounded-2xl bg-white md:hidden">
         {filtrados.map((produto) => (
           <li key={produto.id} className="flex min-h-[72px] items-center gap-3 py-2.5 pl-4 pr-2">
             <div className="min-w-0 flex-1">
@@ -179,7 +179,7 @@ export default function Cardapio({ sessao, aoSair }) {
       {/* Tablet/desktop: grade de cards, nome sempre inteiro */}
       <section className="mt-4 hidden grid-cols-2 content-start gap-3 md:grid xl:grid-cols-3 2xl:grid-cols-4">
         {filtrados.map((produto) => (
-          <article key={produto.id} className="flex flex-col rounded-2xl border border-rico-wood/30 bg-white p-4 shadow-suave">
+          <article key={produto.id} className="flex flex-col rounded-2xl bg-white p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p
@@ -192,8 +192,8 @@ export default function Cardapio({ sessao, aoSair }) {
               </div>
               <Selo tom={produto.ativo ? 'ok' : 'atencao'}>{produto.ativo ? 'Disponível' : 'Esgotado'}</Selo>
             </div>
-            <p className="mt-3 text-lg font-bold text-rico-red tabular-nums">{moeda(produto.preco)}</p>
-            <div className="mt-auto flex items-center justify-end gap-2 border-t border-creme-escuro pt-3">
+            <p className="mt-3 text-xl font-bold text-carvao tabular-nums">{moeda(produto.preco)}</p>
+            <div className="mt-auto flex items-center justify-end gap-2 pt-4">
               <Botao variante="secundario" icone={Edit3} onClick={() => editar(produto)}>
                 Editar
               </Botao>
@@ -215,7 +215,7 @@ export default function Cardapio({ sessao, aoSair }) {
           </article>
         ))}
         {filtrados.length === 0 && (
-          <div className="col-span-full rounded-2xl border border-rico-wood/30 bg-white">
+          <div className="col-span-full rounded-2xl bg-white">
             <Vazio busca={busca} />
           </div>
         )}
@@ -311,7 +311,7 @@ function MenuAcoes({ produto, aoEditar, aoEsgotar, aoReativar }) {
         aria-haspopup="menu"
         aria-expanded={aberto}
         aria-label={`Ações de ${produto.nome}`}
-        className="grid h-11 w-11 place-items-center rounded-lg text-carvao-claro hover:bg-carvao/6"
+        className="grid h-11 w-11 place-items-center rounded-full text-carvao-claro hover:bg-carvao/6"
       >
         <Ellipsis size={20} aria-hidden="true" />
       </button>
@@ -319,7 +319,7 @@ function MenuAcoes({ produto, aoEditar, aoEsgotar, aoReativar }) {
         <div
           role="menu"
           aria-label={`Ações de ${produto.nome}`}
-          className="absolute right-0 top-full z-20 mt-1 w-48 overflow-hidden rounded-xl border border-rico-wood/30 bg-white py-1 shadow-media"
+          className="absolute right-0 top-full z-20 mt-1 w-48 overflow-hidden rounded-xl bg-white py-1 shadow-media"
         >
           <button type="button" role="menuitem" onClick={escolher(aoEditar)} className={`${item} text-carvao`}>
             <Edit3 size={16} aria-hidden="true" /> Editar

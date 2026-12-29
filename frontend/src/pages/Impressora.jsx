@@ -22,10 +22,10 @@ const ROTULO_TIPO = {
 
 // Status com cor semântica (Selo): o tom vem dos tokens, nunca de sky-*/amber-* soltos
 const STATUS = {
-  pendente: { rotulo: 'Na fila', tom: 'atencao', classe: 'bg-atencao-fundo text-atencao', Icone: Clock },
-  processando: { rotulo: 'Imprimindo', tom: 'neutro', classe: 'bg-creme-escuro text-carvao', Icone: Printer },
-  impresso: { rotulo: 'Impresso', tom: 'ok', classe: 'bg-ok-fundo text-ok', Icone: CheckCircle2 },
-  erro: { rotulo: 'Erro', tom: 'erro', classe: 'bg-erro-fundo text-erro', Icone: AlertTriangle },
+  pendente: { rotulo: 'Na fila', tom: 'atencao', classe: 'text-atencao', Icone: Clock },
+  processando: { rotulo: 'Imprimindo', tom: 'neutro', classe: 'text-carvao', Icone: Printer },
+  impresso: { rotulo: 'Impresso', tom: 'ok', classe: 'text-ok', Icone: CheckCircle2 },
+  erro: { rotulo: 'Erro', tom: 'erro', classe: 'text-erro', Icone: AlertTriangle },
 };
 
 function horaCurta(iso) {
@@ -41,10 +41,10 @@ function desdeContato(ts) {
 
 function Cartao({ rotulo, valor, classe, Icone }) {
   return (
-    <div className="rounded-2xl border border-rico-wood/30 bg-white p-4 shadow-suave">
+    <div className="rounded-2xl bg-white p-4">
       <div className="flex items-center justify-between">
         <span className="text-rotulo font-semibold text-carvao-suave">{rotulo}</span>
-        <span className={`rounded-lg p-1.5 ${classe}`}><Icone size={16} aria-hidden="true" /></span>
+        <Icone size={20} className={classe} aria-hidden="true" />
       </div>
       <p className="mt-1 font-display text-3xl text-carvao tabular-nums">{valor ?? 0}</p>
     </div>
@@ -108,24 +108,20 @@ export default function Impressora({ sessao, aoSair }) {
       <div className="mx-auto grid max-w-5xl gap-5">
         {/* Status do agente */}
         <section
-          className={`rounded-xl p-5 shadow-media ring-1 ${
-            online ? 'bg-ok-fundo ring-ok-borda' : 'bg-erro-fundo ring-rico-red/25'
+          className={`rounded-3xl p-5 md:p-6 ${
+            online ? 'bg-ok-fundo' : 'bg-erro-fundo'
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <span
-                className={`flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-suave ${
-                  online ? 'bg-ok' : 'bg-rico-red'
-                }`}
-              >
-                {online ? <Wifi size={24} /> : <WifiOff size={24} />}
+              <span className={online ? 'text-ok' : 'text-rico-red'}>
+                {online ? <Wifi size={36} aria-hidden="true" /> : <WifiOff size={36} aria-hidden="true" />}
               </span>
               <div>
-                <p className="font-display text-xl text-carvao">
+                <p className="font-display text-2xl text-carvao">
                   {online ? 'Agente online' : 'Agente offline'}
                 </p>
-                <p className="text-sm font-semibold text-carvao-suave">
+                <p className="text-sm text-carvao-suave">
                   Último contato: {desdeContato(agente?.ultimoContato)}
                 </p>
               </div>
@@ -136,9 +132,9 @@ export default function Impressora({ sessao, aoSair }) {
           </div>
 
           {!online && (
-            <p className="mt-4 rounded-lg bg-white/70 px-4 py-3 text-sm font-semibold text-carvao">
+            <p className="mt-4 rounded-xl bg-white px-4 py-3 text-sm text-carvao">
               O agente no PC do caixa parece desligado. Abra o atalho da impressão (ou rode
-              <span className="font-mono"> instalar-inicio-automatico.bat</span>) e confira se o PC e a
+              <span className="font-bold"> instalar-inicio-automatico.bat</span>) e confira se o PC e a
               impressora estão ligados na rede. Os cupons ficam guardados na fila até ele voltar.
             </p>
           )}
@@ -153,10 +149,10 @@ export default function Impressora({ sessao, aoSair }) {
         </section>
 
         {/* Últimos cupons */}
-        <section className="rounded-2xl border border-rico-wood/30 bg-white shadow-suave">
-          <div className="flex items-center gap-2 border-b border-rico-wood/25 px-5 py-4">
+        <section className="rounded-2xl bg-white">
+          <div className="flex items-center gap-2 px-5 pb-2 pt-5">
             <Printer size={18} className="text-rico-red" />
-            <h2 className="text-sm font-bold text-carvao">Últimos cupons</h2>
+            <h2 className="font-display text-xl text-carvao">Últimos cupons</h2>
           </div>
 
           {recentes.length === 0 ? (
@@ -164,7 +160,7 @@ export default function Impressora({ sessao, aoSair }) {
               {carregando ? 'Carregando…' : 'Nenhum cupom impresso ainda.'}
             </p>
           ) : (
-            <ul className="divide-y divide-rico-wood/18">
+            <ul className="divide-y divide-fundo">
               {recentes.map((job) => {
                 const s = STATUS[job.status] ?? STATUS.pendente;
                 return (

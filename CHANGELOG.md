@@ -4,6 +4,19 @@ Mudanças relevantes do PDV do Espetinho do Rico.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
 versionamento em [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.7.0] — 2026-12-29
+
+Sem migration: o banco não muda.
+
+### Alterado
+- **Telas da equipe** (garçom, salão, conta, cozinha, delivery, caixa,
+  financeiro, equipe, cardápio e impressão) com a identidade do cardápio e do
+  login: cores da logo, botões maiores e mesas coloridas pelo estado.
+- **Garçom** sem o "Voltar" repetido: a seta do topo faz a mesma coisa.
+- **Conta da mesa** com "Quitar conta" sempre à vista, mesmo em tela baixa, e
+  "Transferir mesa" ao lado da pré-conta.
+- **Financeiro** com as formas de pagamento logo abaixo do gráfico.
+
 ## [1.6.0] — 2026-12-29
 
 Tem migration nova (`20261229120000_chave_envio`). O `atualizar.sh` agora faz e

@@ -46,10 +46,17 @@ Os nomes de tamanho do Tailwind **não** valem o padrão: foram remapeados em
 | `text-3xl` | 32px | número da mesa |
 | `text-4xl` / `text-5xl` | 40px | total a pagar |
 
-Raios também: `rounded-lg` = 10px (controle), `rounded-xl`/`2xl` = 14px
-(card), `rounded-3xl` = 20px (sheet). Sombras: só `shadow-suave` e
-`shadow-media`. Cor de estado: `ok`, `atencao`, `erro` (nunca `emerald-*` ou
-`amber-*`). Não use `text-[11px]` e afins: abaixo de 12px é proibido.
+Raios também: botão é `rounded-full`, `rounded-lg` = 14px (campo),
+`rounded-xl` = 18px e `rounded-2xl` = 20px (bloco), `rounded-3xl` = 26px
+(sheet). Bloco parado não tem sombra nem linha: é branco sobre `bg-fundo`. Só o
+que flutua usa `shadow-media`.
+
+Cores saem da logo oficial: ação em `rico-red`, fundo escuro sempre
+`carvao-profundo`, destaque e item escolhido em `ouro` com texto `carvao`. Mesa
+livre é branca, ocupada é vermelha e aguardando pagamento é amarela. A logo é
+`LogoOficial.jsx` e não se altera. O cardápio do cliente fixa os próprios
+valores em `body.tema-pedir` (`pages/pedir.css`). Cor de estado: `ok`,
+`atencao`, `erro` (nunca `emerald-*` ou `amber-*`). Não use `text-[11px]` e afins: abaixo de 12px é proibido.
 
 ## Ao corrigir bug
 

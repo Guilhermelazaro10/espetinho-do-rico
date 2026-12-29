@@ -3,7 +3,7 @@ import { CheckCircle2, XCircle, Flame, Info, X } from 'lucide-react';
 
 /*
  * Sistema de notificações — Espetinho do Rico
- * Toasts 100% customizados: card escuro carvão, barra de acento,
+ * Toasts 100% customizados: card escuro carvão, barra de cor,
  * ícone por tipo e animação de entrada/saída própria.
  */
 
@@ -16,17 +16,17 @@ const TIPOS = {
   erro: {
     Icone: XCircle,
     icone: 'text-erro-claro',
-    barra: 'bg-rico-red-claro',
+    barra: 'bg-rico-red',
   },
   info: {
     Icone: Info,
-    icone: 'text-sky-400',
-    barra: 'bg-sky-500',
+    icone: 'text-white',
+    barra: 'bg-white/50',
   },
   brasa: {
     Icone: Flame,
-    icone: 'text-brasa-clara',
-    barra: 'bg-brasa-gradiente',
+    icone: 'text-ouro',
+    barra: 'bg-ouro',
   },
 };
 
@@ -36,7 +36,7 @@ function ToastCard({ t, tipo, titulo, mensagem }) {
     <div
       className={`${t.visible ? 'animate-toast-in' : 'animate-toast-out'}
         pointer-events-auto flex w-80 overflow-hidden rounded-xl bg-carvao
-        shadow-media ring-1 ring-rico-light/10`}
+        shadow-media`}
     >
       <div className={`w-1.5 shrink-0 ${barra}`} />
       <div className="flex flex-1 items-start gap-3 px-4 py-3.5">

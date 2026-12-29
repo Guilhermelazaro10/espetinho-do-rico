@@ -4,7 +4,7 @@ const TONS = {
   atencao: 'bg-atencao-fundo text-atencao',
   erro: 'bg-erro-fundo text-erro',
   neutro: 'bg-creme-escuro text-carvao-suave',
-  escuro: 'bg-carvao text-rico-light',
+  escuro: 'bg-carvao-profundo text-rico-light',
 };
 
 export default function Selo({ tom = 'neutro', icone: Icone, className = '', children, ...resto }) {

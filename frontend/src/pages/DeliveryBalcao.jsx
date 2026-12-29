@@ -426,7 +426,7 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
       type="button"
       onClick={criarPedido}
       disabled={enviando}
-      className={`flex min-h-13 w-full items-center justify-center gap-2 rounded-lg bg-rico-red px-4 text-base font-semibold text-white transition-colors hover:bg-vinho-profundo disabled:cursor-not-allowed ${
+      className={`flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-rico-red px-4 text-base font-semibold text-white transition-colors hover:bg-vinho-profundo disabled:cursor-not-allowed ${
         escuro ? 'disabled:bg-creme/14 disabled:text-creme/70' : 'disabled:bg-creme-escuro disabled:text-carvao-suave'
       }`}
     >
@@ -449,18 +449,18 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
   function painelCarrinho(escuro) {
     const t = escuro
       ? {
-          rotulo: 'text-creme/75',
+          rotulo: 'text-white/90',
           divisor: 'border-creme/10',
           texto: 'text-creme',
-          suave: 'text-creme/75',
+          suave: 'text-white/90',
           qtd: 'text-brasa-clara',
           stepper: 'bg-creme/10 text-creme',
           stepperMenos: 'hover:bg-creme/10',
-          obs: 'bg-carvao-claro/40 text-creme ring-creme/20 placeholder:text-creme/70 focus:ring-brasa-clara',
+          obs: 'bg-white/10 text-white ring-transparent placeholder:text-creme/70 focus:ring-brasa-clara',
           pag: (ativo) =>
-            ativo ? 'border-creme bg-creme text-carvao' : 'border-creme/20 text-creme/85 hover:border-creme/40',
-          vazio: 'border-creme/14 text-creme/75',
-          caixa: 'bg-creme/6 ring-creme/12',
+            ativo ? 'border-ouro bg-ouro text-carvao' : 'border-transparent bg-white/10 text-white hover:bg-white/20',
+          vazio: 'border-transparent bg-white/8 text-white/90',
+          caixa: 'bg-white/8 ring-transparent',
           caixaCheck: (on) => (on ? 'bg-rico-red ring-rico-red text-white' : 'ring-creme/60'),
           troco: 'text-ok-claro',
         }
@@ -474,9 +474,9 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
           stepperMenos: 'hover:bg-carvao/6',
           obs: 'bg-white text-carvao ring-rico-wood/45 focus:ring-rico-red',
           pag: (ativo) =>
-            ativo ? 'border-rico-red bg-erro-fundo text-rico-red' : 'border-rico-wood/35 bg-white text-carvao hover:border-rico-wood',
-          vazio: 'border-rico-wood/35 text-carvao-suave',
-          caixa: 'bg-white ring-rico-wood/35',
+            ativo ? 'border-carvao-profundo bg-carvao-profundo text-white' : 'border-transparent bg-fundo text-carvao hover:bg-creme-escuro',
+          vazio: 'border-transparent bg-fundo text-carvao-suave',
+          caixa: 'bg-fundo ring-transparent',
           caixaCheck: (on) => (on ? 'bg-rico-red ring-rico-red text-white' : 'ring-rico-wood'),
           troco: 'text-ok',
         };
@@ -486,7 +486,7 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
       <div className={`space-y-4 ${t.texto}`}>
         {/* Itens primeiro: é o que o operador confere antes de tudo */}
         {carrinho.length === 0 ? (
-          <p className={`rounded-xl border border-dashed px-4 py-5 text-center text-sm ${t.vazio}`}>
+          <p className={`rounded-xl border px-4 py-5 text-center text-sm ${t.vazio}`}>
             Toque nos produtos para montar o pedido.
           </p>
         ) : (
@@ -504,7 +504,7 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
                     <button
                       type="button"
                       onClick={() => mudarQuantidade(indice, -1)}
-                      className={`grid h-11 w-11 place-items-center rounded-lg ${t.stepperMenos}`}
+                      className={`grid h-11 w-11 place-items-center rounded-full ${t.stepperMenos}`}
                       aria-label={item.quantidade === 1 ? `Tirar ${item.produto.nome}` : `Diminuir ${item.produto.nome}`}
                     >
                       {item.quantidade === 1 ? <Trash2 size={17} aria-hidden="true" /> : <Minus size={17} aria-hidden="true" />}
@@ -513,7 +513,7 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
                     <button
                       type="button"
                       onClick={() => mudarQuantidade(indice, 1)}
-                      className="grid h-11 w-11 place-items-center rounded-lg bg-rico-red text-white hover:bg-vinho-profundo"
+                      className="grid h-11 w-11 place-items-center rounded-full bg-rico-red text-white hover:bg-vinho-profundo"
                       aria-label={`Mais um ${item.produto.nome}`}
                     >
                       <Plus size={17} aria-hidden="true" />
@@ -693,7 +693,7 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
                 onClick={() => setCatAtiva(c)}
                 aria-pressed={c === catAtiva}
                 className={`h-11 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition-colors ${
-                  c === catAtiva ? 'border-carvao bg-carvao text-creme' : 'border-rico-wood/40 bg-white text-carvao-suave hover:text-carvao'
+                  c === catAtiva ? 'border-carvao-profundo bg-carvao-profundo text-white' : 'border-white bg-white text-carvao hover:bg-creme-escuro'
                 }`}
               >
                 {c}
@@ -701,7 +701,7 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
             ))}
           </nav>
         )}
-        <label className={`flex min-h-11 items-center gap-2 rounded-lg bg-white px-3 ring-1 ring-inset ring-rico-wood/45 focus-within:ring-2 focus-within:ring-rico-red ${busca ? 'flex-1' : 'sm:w-60 sm:shrink-0 2xl:w-48'}`}>
+        <label className={`flex min-h-11 items-center gap-2 rounded-full bg-white px-4 focus-within:ring-2 focus-within:ring-rico-red ${busca ? 'flex-1' : 'sm:w-60 sm:shrink-0 2xl:w-48'}`}>
           <Search size={18} className="shrink-0 text-carvao-suave" aria-hidden="true" />
           <span className="sr-only">Buscar item</span>
           <input
@@ -723,29 +723,29 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
               type="button"
               onClick={() => adicionar(produto)}
               aria-label={`${produto.nome}, ${moeda(produto.preco)}${qtd ? `, ${qtd} no pedido` : ''}`}
-              className={`relative flex min-h-[104px] min-w-0 flex-col justify-between rounded-xl border p-3.5 text-left transition-colors ${
-                qtd > 0 ? 'border-rico-red/45 bg-erro-fundo/40' : 'border-rico-wood/30 bg-white hover:border-rico-wood'
+              className={`relative flex min-h-[116px] min-w-0 flex-col justify-between rounded-2xl border-2 p-3.5 text-left transition-colors ${
+                qtd > 0 ? 'border-ouro bg-ouro' : 'border-white bg-white hover:border-creme-escuro'
               }`}
             >
               {qtd > 0 && (
-                <span className="absolute right-2.5 top-2.5 grid h-6 min-w-6 place-items-center rounded-full bg-carvao px-1.5 text-xs font-bold text-white tabular-nums">
+                <span className="absolute right-2.5 top-2.5 grid h-7 min-w-7 place-items-center rounded-full bg-carvao-profundo px-1.5 text-sm font-bold text-white tabular-nums">
                   {qtd}
                 </span>
               )}
-              <span data-nome-produto className={`block text-sm font-semibold leading-snug text-carvao ${qtd ? 'pr-7' : ''}`}>
+              <span data-nome-produto className={`block text-base font-semibold leading-snug text-carvao ${qtd ? 'pr-7' : ''}`}>
                 {produto.nome}
               </span>
               <span className="mt-2.5 flex items-end justify-between gap-2">
-                <span className="text-sm font-bold text-rico-red tabular-nums">{moeda(produto.preco)}</span>
-                <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-rico-red text-white">
-                  <Plus size={18} />
+                <span className="text-base font-bold text-carvao tabular-nums">{moeda(produto.preco)}</span>
+                <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-rico-red text-white">
+                  <Plus size={20} />
                 </span>
               </span>
             </button>
           );
         })}
         {produtosFiltrados.length === 0 && (
-          <div className="col-span-full rounded-xl border border-rico-wood/30 bg-white px-4 py-8 text-center">
+          <div className="col-span-full rounded-xl bg-white px-4 py-8 text-center">
             <p className="text-sm font-semibold text-carvao">
               {busca.trim() ? `Nenhum item encontrado para “${busca.trim()}”.` : 'Nenhum produto nesta categoria.'}
             </p>
@@ -753,7 +753,7 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
               <button
                 type="button"
                 onClick={() => setBusca('')}
-                className="mt-3 min-h-11 rounded-lg px-4 text-sm font-semibold text-carvao ring-1 ring-inset ring-rico-wood/45 hover:bg-creme-escuro"
+                className="mt-3 min-h-11 rounded-full px-4 text-sm font-semibold text-carvao ring-1 ring-inset ring-rico-wood/45 hover:bg-creme-escuro"
               >
                 Limpar busca
               </button>
@@ -784,7 +784,7 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
           />
         ))}
         {pedidos.length === 0 && (
-          <p className="rounded-xl border border-rico-wood/30 bg-white px-4 py-8 text-center text-sm text-carvao-suave">
+          <p className="rounded-xl bg-white px-4 py-8 text-center text-sm text-carvao-suave">
             Nenhum pedido em andamento.
           </p>
         )}
@@ -799,7 +799,7 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
           <FaixaPendente key={p.id} pedido={p} onAceitar={aceitarPedido} onRecusar={recusarPedido} />
         ))}
         {!deliveryAtivo && (
-          <p className="flex items-start gap-2 rounded-xl border border-atencao-borda bg-atencao-fundo px-4 py-3 text-sm text-atencao">
+          <p className="flex items-start gap-2 rounded-xl bg-atencao-fundo px-4 py-3 text-sm text-atencao">
             <CirclePause size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span>
               <strong>Delivery pausado.</strong> O cardápio online está aceitando só retirada.
@@ -820,8 +820,8 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
           {mostrandoFila ? <div className="mt-4">{filaView(true)}</div> : produtosView}
         </section>
 
-        <aside className="hidden max-h-[calc(100dvh-104px)] overflow-y-auto overscroll-contain rounded-3xl bg-carvao p-5 text-creme lg:sticky lg:top-[88px] lg:block">
-          <h2 className="mb-4 flex items-center gap-2 text-lg font-bold">
+        <aside className="hidden max-h-[calc(100dvh-104px)] overflow-y-auto overscroll-contain rounded-3xl bg-carvao-profundo p-5 text-creme lg:sticky lg:top-[88px] lg:block">
+          <h2 className="mb-4 flex items-center gap-2 font-display text-xl">
             <IconeTitulo size={20} aria-hidden="true" className="text-brasa-clara" /> {tituloPainel}
           </h2>
           {painelCarrinho(true)}
@@ -829,7 +829,7 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
         </aside>
 
         <section className="hidden 2xl:block">
-          <h2 className="mb-1 text-xl font-bold text-carvao">Em andamento</h2>
+          <h2 className="mb-1 font-display text-xl text-carvao">Em andamento</h2>
           {filaView(false)}
         </section>
       </div>
@@ -840,13 +840,13 @@ export default function DeliveryBalcao({ sessao, aoSair }) {
           <button
             type="button"
             onClick={() => setCarrinhoAberto(true)}
-            className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl bg-carvao py-2 pl-4 pr-2 text-left text-creme shadow-media"
+            className="flex min-h-[64px] w-full items-center gap-3 rounded-full bg-carvao-profundo py-2 pl-6 pr-2 text-left text-creme shadow-media"
           >
             <span className="min-w-0 flex-1">
               <span className="block text-rotulo text-creme/80">{plural(qtdNoCarrinho, 'item', 'itens')}</span>
               <span className="block text-lg font-bold leading-tight tabular-nums">{moeda(total)}</span>
             </span>
-            <span className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-rico-red px-4 text-sm font-semibold text-white">
+            <span className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-rico-red px-4 text-sm font-semibold text-white">
               Revisar e enviar <ChevronRight size={18} aria-hidden="true" />
             </span>
           </button>

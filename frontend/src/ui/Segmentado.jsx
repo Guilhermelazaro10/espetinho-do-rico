@@ -44,7 +44,7 @@ export default function Segmentado({ opcoes, valor, aoMudar, rotulo, className =
         ref={raiz}
         role="group"
         aria-label={rotulo}
-        className="grid gap-1 rounded-xl bg-creme-escuro p-1"
+        className="grid gap-1 rounded-full bg-creme-escuro p-1"
         style={{ gridTemplateColumns: `repeat(${opcoes.length}, minmax(0, 1fr))` }}
       >
         {opcoes.map(({ valor: v, rotulo: r, curto, icone: Icone, contador }) => {
@@ -59,10 +59,10 @@ export default function Segmentado({ opcoes, valor, aoMudar, rotulo, className =
               aria-label={reduzido ? nomeAcessivel : undefined}
               title={reduzido ? r : undefined}
               onClick={() => aoMudar(v)}
-              className={`flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold whitespace-nowrap transition-colors ${
+              className={`flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full px-2 text-sm font-semibold whitespace-nowrap transition-colors ${
                 ativo
-                  ? 'bg-white text-carvao shadow-suave ring-1 ring-rico-wood/35'
-                  : 'text-carvao-suave hover:bg-white/60'
+                  ? 'bg-carvao-profundo text-white'
+                  : 'text-carvao hover:bg-white/70'
               }`}
             >
               {Icone && (nivel === 'completo' || nivel === 'icone') && <Icone size={18} aria-hidden="true" className="shrink-0" />}

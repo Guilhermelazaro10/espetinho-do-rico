@@ -61,7 +61,7 @@ export default function DialogosGlobais() {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-carvao/45 p-5 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-carvao/50 p-5"
       onClick={cancelar}
       role="presentation"
     >
@@ -75,7 +75,7 @@ export default function DialogosGlobais() {
         <div className="flex items-start gap-3 px-6 pt-6">
           <span
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
-              perigo ? 'bg-rico-red/10 text-rico-red' : 'bg-rico-wood/15 text-rico-dark'
+              perigo ? 'bg-rico-red/10 text-rico-red' : 'bg-rico-wood/15 text-carvao'
             }`}
           >
             <Icone size={22} />
@@ -103,18 +103,18 @@ export default function DialogosGlobais() {
           </div>
         )}
 
-        <div className="mt-6 flex gap-2 bg-creme/50 px-6 py-4">
+        <div className="mt-6 flex gap-2 px-6 pb-6">
           {!opcoes.soAviso && (
             <button
               onClick={cancelar}
-              className="flex-1 rounded-xl bg-carvao/8 py-3 text-sm font-bold text-carvao-claro transition hover:bg-carvao/15"
+              className="flex-1 rounded-full bg-fundo py-3 text-sm font-bold text-carvao transition hover:bg-creme-escuro"
             >
               {opcoes.cancelarRotulo ?? 'Cancelar'}
             </button>
           )}
           <button
             onClick={confirmar}
-            className={`flex-1 rounded-xl py-3 text-sm font-bold text-rico-light shadow-suave transition hover:-translate-y-0.5 active:translate-y-0 ${
+            className={`flex-1 rounded-full py-3 text-sm font-bold text-rico-light transition ${
               perigo ? 'bg-rico-red hover:bg-vinho-profundo' : 'bg-rico-red hover:bg-vinho-profundo'
             }`}
           >

@@ -84,21 +84,21 @@ export default function ConfigServidor({ aoConectar }) {
   // ---- Tela de busca automática inicial ----
   if (fase === 'procurando') {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center bg-rico-dark px-6 text-rico-light">
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-carvao-profundo px-6 text-rico-light">
         <ToasterGlobal />
         <span className="relative flex h-20 w-20 items-center justify-center">
           <span className="absolute inset-0 animate-ping rounded-full bg-rico-red/30" />
-          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-rico-red shadow-suave">
+          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-rico-red">
             <Radar size={34} className="text-rico-light" />
           </span>
         </span>
         <h1 className="mt-6 font-display text-2xl">Procurando o PDV…</h1>
-        <p className="mt-1 text-sm text-rico-light/60">Buscando o servidor na sua rede</p>
+        <p className="mt-1 text-sm text-white/90">Buscando o servidor na sua rede</p>
         {progresso.total > 0 && (
           <div className="mt-5 w-full max-w-xs">
             <div className="h-1.5 overflow-hidden rounded-full bg-rico-light/10">
               <div
-                className="h-full rounded-full bg-brasa-gradiente transition-all"
+                className="h-full rounded-full bg-ouro transition-all"
                 style={{ width: `${pct(progresso)}%` }}
               />
             </div>
@@ -113,17 +113,17 @@ export default function ConfigServidor({ aoConectar }) {
 
   // ---- Formulário manual (fallback) ----
   return (
-    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-rico-dark px-5 py-8 text-rico-light">
+    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-carvao-profundo px-5 py-8 text-rico-light">
       <ToasterGlobal />
 
       <main className="relative z-10 w-full max-w-sm">
-        <section className="rounded-2xl border border-rico-wood/45 bg-rico-dark/70 p-6 shadow-media backdrop-blur-md">
+        <section className="rounded-2xl bg-carvao-profundo p-6">
           <div className="flex flex-col items-center text-center">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-rico-red shadow-suave">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-rico-red">
               <ServerCog size={26} className="text-rico-light" />
             </span>
             <h1 className="mt-4 font-display text-2xl text-rico-light">Conectar ao PDV</h1>
-            <p className="mt-1 text-sm text-rico-light/60">
+            <p className="mt-1 text-sm text-white/90">
               Não achei automaticamente. Busque na rede ou informe o IP do PDV.
             </p>
           </div>
@@ -132,7 +132,7 @@ export default function ConfigServidor({ aoConectar }) {
           <button
             onClick={buscaAmpla}
             disabled={varrendo || testando}
-            className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-rico-wood/45 bg-rico-light/5 text-sm font-bold text-rico-light transition hover:bg-rico-light/10 disabled:cursor-not-allowed disabled:bg-rico-light/10 disabled:text-rico-light/75 disabled:shadow-none"
+            className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white/12 text-sm font-bold text-rico-light transition hover:bg-rico-light/10 disabled:cursor-not-allowed disabled:bg-rico-light/10 disabled:text-rico-light/75"
           >
             {varrendo ? (
               <>
@@ -151,7 +151,7 @@ export default function ConfigServidor({ aoConectar }) {
 
           <div className="space-y-4">
             <div>
-              <label className="text-rotulo font-semibold text-rico-wood">
+              <label className="text-rotulo font-semibold text-ouro">
                 IP do servidor
               </label>
               <input
@@ -160,12 +160,12 @@ export default function ConfigServidor({ aoConectar }) {
                 value={ip}
                 onChange={(e) => setIp(e.target.value)}
                 placeholder="192.168.0.10"
-                className="mt-1 w-full rounded-xl border border-rico-wood/35 bg-rico-light/8 px-4 py-3 text-lg font-bold text-rico-light outline-none placeholder:text-rico-light/70 focus:border-rico-red"
+                className="mt-1 w-full rounded-xl bg-white/12 px-4 py-3 text-lg font-bold text-rico-light outline-none placeholder:text-rico-light/70 focus:border-rico-red"
               />
             </div>
 
             <div>
-              <label className="text-rotulo font-semibold text-rico-wood">
+              <label className="text-rotulo font-semibold text-ouro">
                 Porta
               </label>
               <input
@@ -174,7 +174,7 @@ export default function ConfigServidor({ aoConectar }) {
                 value={porta}
                 onChange={(e) => setPorta(e.target.value.replace(/\D/g, ''))}
                 placeholder="3001"
-                className="mt-1 w-full rounded-xl border border-rico-wood/35 bg-rico-light/8 px-4 py-3 text-lg font-bold text-rico-light outline-none placeholder:text-rico-light/70 focus:border-rico-red"
+                className="mt-1 w-full rounded-xl bg-white/12 px-4 py-3 text-lg font-bold text-rico-light outline-none placeholder:text-rico-light/70 focus:border-rico-red"
               />
             </div>
           </div>
@@ -182,7 +182,7 @@ export default function ConfigServidor({ aoConectar }) {
           <button
             onClick={conectarManual}
             disabled={!ip.trim() || testando || varrendo}
-            className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-rico-red text-base font-extrabold text-rico-light shadow-suave transition hover:-translate-y-0.5 hover:bg-vinho-profundo active:translate-y-0 disabled:cursor-not-allowed disabled:cursor-not-allowed disabled:bg-rico-light/10 disabled:text-rico-light/75 disabled:shadow-none"
+            className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-rico-red text-base font-extrabold text-rico-light transition hover:bg-vinho-profundo disabled:cursor-not-allowed disabled:cursor-not-allowed disabled:bg-rico-light/10 disabled:text-rico-light/75"
           >
             {testando ? (
               <>
@@ -195,8 +195,8 @@ export default function ConfigServidor({ aoConectar }) {
             )}
           </button>
 
-          <div className="mt-5 flex items-start gap-2 rounded-xl border border-rico-wood/25 bg-rico-light/5 px-3 py-2.5 text-xs leading-relaxed text-rico-light/60">
-            <Info size={15} className="mt-0.5 shrink-0 text-rico-wood" />
+          <div className="mt-5 flex items-start gap-2 rounded-xl bg-white/8 px-3 py-2.5 text-xs leading-relaxed text-white/90">
+            <Info size={15} className="mt-0.5 shrink-0 text-ouro" />
             <span>
               No desktop, veja o IPv4 com <b>ipconfig</b> (algo como{' '}
               <span className="font-mono">192.168.x.x</span>). Celular e PDV precisam estar na{' '}

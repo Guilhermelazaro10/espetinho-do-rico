@@ -64,7 +64,7 @@ export default function Financeiro({ sessao, aoSair }) {
       <a
         href="#/caixa"
         aria-label="Caixa do turno"
-        className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-rico-red px-3 text-rotulo font-semibold text-rico-light shadow-suave transition hover:bg-vinho-profundo"
+        className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-rico-red px-4 text-sm font-semibold text-white transition hover:bg-vinho-profundo"
       >
         <LockKeyhole size={16} aria-hidden="true" />
         <span className="hidden sm:inline">Caixa do turno</span>
@@ -88,51 +88,77 @@ export default function Financeiro({ sessao, aoSair }) {
         </section>
 
         <section className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="rounded-2xl border border-rico-wood/30 bg-white p-5 shadow-suave">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-bold text-carvao-claro">
-                Evolução semanal
-              </h2>
-              <span className="text-xs font-bold text-carvao-suave">{semana && `${diaMes(semana.de)} a ${diaMes(semana.ate)}`}</span>
-            </div>
-            {/* Uma série só: sem legenda (o título nomeia). Valor curto sobre cada
-                barra, dia embaixo; topo arredondado e ancorado na base. O texto
-                fica na cor do texto, nunca na cor da barra. */}
-            <figure className="mt-5">
-              <div className="flex h-56 items-end gap-2 border-b border-carvao/20 sm:gap-3" aria-hidden="true">
-                {(semana?.serieDiaria ?? []).map((ponto) => (
-                  <div key={ponto.dia} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5" title={`${diaMes(ponto.dia)}: ${moeda(ponto.valor)}`}>
-                    <span className="whitespace-nowrap text-xs font-semibold text-carvao tabular-nums">
-                      {ponto.valor > 0 ? moedaCurta(ponto.valor) : '—'}
+          <div className="min-w-0 space-y-4">
+            <div className="rounded-2xl bg-white p-5">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display text-xl text-carvao">
+                  Evolução semanal
+                </h2>
+                <span className="text-rotulo font-semibold text-carvao-suave">{semana && `${diaMes(semana.de)} a ${diaMes(semana.ate)}`}</span>
+              </div>
+              {/* Uma série só: sem legenda (o título nomeia). Valor curto sobre cada
+                  barra, dia embaixo; topo arredondado e ancorado na base. O texto
+                  fica na cor do texto, nunca na cor da barra. */}
+              <figure className="mt-5">
+                <div className="flex h-56 items-end gap-2 border-b-2 border-creme-escuro sm:gap-3" aria-hidden="true">
+                  {(semana?.serieDiaria ?? []).map((ponto) => (
+                    <div key={ponto.dia} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5" title={`${diaMes(ponto.dia)}: ${moeda(ponto.valor)}`}>
+                      <span className="whitespace-nowrap text-xs font-semibold text-carvao tabular-nums">
+                        {ponto.valor > 0 ? (
+                          <>
+                            <span className="max-sm:hidden">R$ </span>
+                            {moedaCurta(ponto.valor).replace('R$ ', '')}
+                          </>
+                        ) : (
+                          '—'
+                        )}
+                      </span>
+                      <div
+                        className="w-full max-w-12 rounded-t-lg bg-rico-red"
+                        style={{ height: `${ponto.valor > 0 ? Math.max(2, (ponto.valor / maiorDia) * 100) : 0}%` }}
+                      />
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-2 flex gap-2 sm:gap-3" aria-hidden="true">
+                  {(semana?.serieDiaria ?? []).map((ponto) => (
+                    <span key={ponto.dia} className="min-w-0 flex-1 text-center text-xs font-semibold text-carvao-suave tabular-nums">
+                      {diaMes(ponto.dia)}
                     </span>
-                    <div
-                      className="w-full max-w-12 rounded-t-[4px] bg-rico-red"
-                      style={{ height: `${ponto.valor > 0 ? Math.max(2, (ponto.valor / maiorDia) * 100) : 0}%` }}
-                    />
+                  ))}
+                </div>
+                {/* Versão em tabela para leitor de tela */}
+                <figcaption className="sr-only">
+                  Faturamento por dia:{' '}
+                  {(semana?.serieDiaria ?? []).map((p) => `${diaMes(p.dia)} ${moeda(p.valor)}`).join('; ')}
+                </figcaption>
+              </figure>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              {FORMAS.map(({ id, rotulo, Icone }) => {
+                const forma = dia?.recebido.porForma?.[id];
+                return (
+                  <div key={id} className="rounded-xl bg-white p-4">
+                    <p className="flex items-center gap-2 text-rotulo font-semibold text-carvao-suave">
+                      <Icone size={15} className="text-rico-red" /> {rotulo}
+                    </p>
+                    <p className="mt-1 text-2xl font-bold text-carvao tabular-nums">{moeda(forma?.valor)}</p>
+                    <p className="text-xs font-semibold text-carvao-suave">
+                      {plural(forma?.lancamentos ?? 0, 'lançamento', 'lançamentos')}
+                    </p>
                   </div>
-                ))}
-              </div>
-              <div className="mt-2 flex gap-2 sm:gap-3" aria-hidden="true">
-                {(semana?.serieDiaria ?? []).map((ponto) => (
-                  <span key={ponto.dia} className="min-w-0 flex-1 text-center text-xs font-semibold text-carvao-suave tabular-nums">
-                    {diaMes(ponto.dia)}
-                  </span>
-                ))}
-              </div>
-              {/* Versão em tabela para leitor de tela */}
-              <figcaption className="sr-only">
-                Faturamento por dia:{' '}
-                {(semana?.serieDiaria ?? []).map((p) => `${diaMes(p.dia)} ${moeda(p.valor)}`).join('; ')}
-              </figcaption>
-            </figure>
+                );
+              })}
+            </div>
           </div>
 
           <aside className="space-y-4">
-            <div className="rounded-xl bg-carvao p-5 text-rico-light shadow-media">
-              <h2 className="flex items-center gap-2 text-sm font-bold text-rico-light/70">
+            <div className="rounded-3xl bg-carvao-profundo p-6 text-white">
+              <h2 className="flex items-center gap-2 font-display text-xl">
                 <Receipt size={16} /> Hoje
               </h2>
-              <p className="mt-2 font-display text-4xl text-rico-wood">
+              <p className="mt-2 font-display text-4xl text-ouro">
                 {moeda(dia?.recebido.total)}
               </p>
               <dl className="mt-4 space-y-2 text-sm">
@@ -143,25 +169,8 @@ export default function Financeiro({ sessao, aoSair }) {
               </dl>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-1">
-              {FORMAS.map(({ id, rotulo, Icone }) => {
-                const forma = dia?.recebido.porForma?.[id];
-                return (
-                  <div key={id} className="rounded-xl border border-rico-wood/25 bg-white/82 p-4 shadow-suave ring-1 ring-rico-wood/10">
-                    <p className="flex items-center gap-2 text-rotulo font-semibold text-carvao-suave">
-                      <Icone size={15} className="text-rico-red" /> {rotulo}
-                    </p>
-                    <p className="mt-1 text-xl font-bold text-carvao">{moeda(forma?.valor)}</p>
-                    <p className="text-xs font-semibold text-carvao-suave">
-                      {plural(forma?.lancamentos ?? 0, 'lançamento', 'lançamentos')}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="rounded-xl border border-rico-wood/25 bg-white/82 p-5 shadow-suave ring-1 ring-rico-wood/10">
-              <h2 className="flex items-center gap-2 text-sm font-bold text-carvao-claro">
+            <div className="rounded-xl bg-white p-5">
+              <h2 className="flex items-center gap-2 font-display text-xl text-carvao">
                 <Trophy size={16} className="text-rico-red" /> Mais vendidos (hoje)
               </h2>
               {(dia?.topProdutos ?? []).length === 0 ? (
@@ -171,7 +180,7 @@ export default function Financeiro({ sessao, aoSair }) {
                   {dia.topProdutos.map((produto, i) => (
                     <li key={produto.nome} className="flex items-center justify-between gap-3 text-sm">
                       <span className="flex min-w-0 items-center gap-2">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rico-red/10 text-xs font-bold text-rico-red">
+                        <span className="w-5 shrink-0 font-display text-base text-rico-red tabular-nums">
                           {i + 1}
                         </span>
                         <span data-nome-produto className="break-words font-semibold text-carvao">{produto.nome}</span>
@@ -189,8 +198,8 @@ export default function Financeiro({ sessao, aoSair }) {
 
         <section className="grid gap-5 xl:grid-cols-2">
           {/* Vendas por quem lançou (garçom/gerente/online) */}
-          <div className="rounded-xl border border-rico-wood/25 bg-white/82 p-5 shadow-suave ring-1 ring-rico-wood/10">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-carvao-claro">
+          <div className="rounded-xl bg-white p-5">
+            <h2 className="flex items-center gap-2 font-display text-xl text-carvao">
               <Users size={16} className="text-rico-red" /> Vendas por atendente (hoje)
             </h2>
             {(dia?.porGarcom ?? []).length === 0 ? (
@@ -198,7 +207,7 @@ export default function Financeiro({ sessao, aoSair }) {
             ) : (
               <ul className="mt-3 space-y-2">
                 {dia.porGarcom.map((g) => (
-                  <li key={g.nome} className="flex items-center justify-between gap-3 rounded-lg bg-rico-wood/8 px-3 py-2 text-sm">
+                  <li key={g.nome} className="flex items-center justify-between gap-3 rounded-xl bg-fundo px-4 py-3 text-sm">
                     <span className="min-w-0 break-words font-bold text-carvao">{g.nome}</span>
                     <span className="shrink-0 text-right font-semibold text-carvao-claro tabular-nums">
                       {plural(g.pedidos, 'pedido', 'pedidos')} · {moeda(g.total)}
@@ -215,8 +224,8 @@ export default function Financeiro({ sessao, aoSair }) {
           </div>
 
           {/* Trilha de auditoria: quem fez o quê */}
-          <div className="rounded-xl border border-rico-wood/25 bg-white/82 p-5 shadow-suave ring-1 ring-rico-wood/10">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-carvao-claro">
+          <div className="rounded-xl bg-white p-5">
+            <h2 className="flex items-center gap-2 font-display text-xl text-carvao">
               <ScrollText size={16} className="text-rico-red" /> Auditoria
             </h2>
             {auditoria.length === 0 ? (
@@ -224,9 +233,9 @@ export default function Financeiro({ sessao, aoSair }) {
             ) : (
               <ul className="mt-3 max-h-80 space-y-2 overflow-y-auto pr-1">
                 {auditoria.map((r) => (
-                  <li key={r.id} className="rounded-lg border border-rico-wood/20 bg-white px-3 py-2">
+                  <li key={r.id} className="rounded-xl bg-fundo px-4 py-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-carvao/8 px-2 py-0.5 text-xs font-extrabold text-carvao-claro">
+                      <span className="text-sm font-bold text-carvao">
                         {rotuloAcao(r.acao)}
                       </span>
                       <span className="shrink-0 text-xs font-semibold text-carvao-suave">
@@ -254,14 +263,12 @@ function rotuloAcao(acao) {
 
 function ResumoCard({ titulo, valor, Icone, detalhe, className = '' }) {
   return (
-    <article className={`min-w-0 rounded-2xl border border-rico-wood/30 bg-white p-4 shadow-suave md:p-5 ${className}`}>
+    <article className={`min-w-0 rounded-2xl bg-white p-4 md:p-5 ${className}`}>
       <div className="flex items-center justify-between">
         <p className="text-rotulo font-semibold text-carvao-suave">{titulo}</p>
-        <span className="hidden rounded-lg bg-erro-fundo p-2 text-rico-red sm:block">
-          <Icone size={18} aria-hidden="true" />
-        </span>
+        <Icone size={20} className="hidden text-rico-red sm:block" aria-hidden="true" />
       </div>
-      <p className="mt-2 break-words font-display text-xl text-carvao tabular-nums sm:text-2xl md:mt-3 md:text-3xl">{moeda(valor)}</p>
+      <p className="mt-2 whitespace-nowrap font-display text-[clamp(0.9375rem,4.6vw,1.25rem)] text-carvao tabular-nums sm:text-2xl md:mt-3 xl:text-3xl">{moeda(valor)}</p>
       {/* O rótulo do período só aparece quando acrescenta algo ao título */}
       {detalhe && !titulo.toLowerCase().includes(detalhe.toLowerCase()) && (
         <p className="mt-1 text-rotulo font-medium text-carvao-suave">{detalhe}</p>
@@ -272,8 +279,8 @@ function ResumoCard({ titulo, valor, Icone, detalhe, className = '' }) {
 
 function Linha({ rotulo, valor }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-creme/10 pb-2 last:border-0 last:pb-0">
-      <dt className="text-rico-light/75">{rotulo}</dt>
+    <div className="flex items-center justify-between gap-3 pb-1 last:pb-0">
+      <dt className="text-white/90">{rotulo}</dt>
       <dd className="font-bold text-rico-light">{valor}</dd>
     </div>
   );

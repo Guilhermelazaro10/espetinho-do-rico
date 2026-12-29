@@ -5,15 +5,15 @@ const VARIANTES = {
   primario:
     'bg-rico-red text-white hover:bg-vinho-profundo active:bg-vinho-profundo shadow-suave',
   secundario:
-    'bg-white text-carvao ring-1 ring-inset ring-rico-wood/45 hover:bg-creme-escuro active:bg-creme-escuro',
+    'bg-fundo text-carvao hover:bg-creme-escuro active:bg-creme-escuro',
   fantasma: 'bg-transparent text-carvao hover:bg-carvao/6 active:bg-carvao/10',
   perigo:
-    'bg-white text-rico-red ring-1 ring-inset ring-rico-red/40 hover:bg-erro-fundo active:bg-erro-fundo',
+    'bg-erro-fundo text-rico-red hover:bg-[#f5d5d7] active:bg-[#f5d5d7]',
 };
 
 const TAMANHOS = {
-  md: 'min-h-11 px-4 text-sm gap-2 rounded-lg',
-  lg: 'min-h-13 px-5 text-base gap-2.5 rounded-lg',
+  md: 'min-h-11 px-4 text-sm gap-2 rounded-full',
+  lg: 'min-h-13 px-5 text-base gap-2.5 rounded-full',
 };
 
 // Desabilitado legível: carvao-suave sobre creme-escuro mede 4.84:1. Opacidade

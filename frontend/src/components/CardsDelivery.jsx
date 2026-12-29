@@ -40,7 +40,7 @@ function ContatoCliente({ pedido }) {
           href={linkWhats(pedido.clienteTelefone)}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center gap-1.5 text-rotulo font-semibold text-ok underline-offset-4 hover:underline lg:min-h-8"
+          className="inline-flex min-h-11 items-center gap-1.5 text-rotulo font-semibold text-carvao underline-offset-4 hover:underline lg:min-h-8"
         >
           <Phone size={14} aria-hidden="true" /> {pedido.clienteTelefone}
         </a>
@@ -50,9 +50,9 @@ function ContatoCliente({ pedido }) {
           href={linkMapa(pedido.clienteEndereco)}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-start gap-1.5 py-2.5 text-rotulo font-semibold text-carvao-claro underline underline-offset-4 decoration-rico-wood/60 hover:decoration-carvao lg:min-h-8 lg:py-1"
+          className="inline-flex min-h-11 items-start gap-1.5 py-2.5 text-rotulo font-semibold text-carvao underline underline-offset-4 decoration-carvao/40 hover:decoration-carvao lg:min-h-8 lg:py-1"
         >
-          <MapPin size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-rico-red" />
+          <MapPin size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
           <span className="min-w-0 break-words">{pedido.clienteEndereco}</span>
         </a>
       )}
@@ -78,20 +78,20 @@ export function FaixaPendente({ pedido, onAceitar, onRecusar }) {
   const entrega = pedido.tipo === TIPOS_PEDIDO.DELIVERY;
   const pagamento = textoPagamento(pedido);
   return (
-    <article className="animate-chegada-online flex flex-col gap-3 rounded-xl border border-ok-borda bg-ok-fundo p-3 pl-4 sm:flex-row sm:items-center">
-      <BellRing size={20} aria-hidden="true" className="hidden shrink-0 text-ok sm:block" />
+    <article className="animate-chegada-online flex flex-col gap-3 rounded-2xl bg-ouro p-4 pl-5 sm:flex-row sm:items-center">
+      <BellRing size={24} aria-hidden="true" className="hidden shrink-0 text-carvao sm:block" />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-ok-escuro">
+        <p className="text-lg font-bold leading-snug text-carvao">
           Novo pedido online #{pedido.id} · {pedido.clienteNome}
         </p>
-        <p className="mt-0.5 text-rotulo font-medium text-ok-escuro/90 tabular-nums">
+        <p className="mt-0.5 text-sm font-medium text-carvao tabular-nums">
           {entrega ? 'Entrega' : 'Retirada'} · {moeda(pedido.total)}
           {pagamento ? ` · ${pagamento}` : ''}
         </p>
         {/* Resumo corrido dos itens (não é a lista de produtos): 2 linhas no celular */}
-        <p className="mt-1 line-clamp-2 text-rotulo text-carvao sm:line-clamp-none">{resumoItens(pedido)}</p>
+        <p className="mt-0.5 line-clamp-2 text-sm text-carvao sm:line-clamp-none">{resumoItens(pedido)}</p>
         {pedido.itens?.some((it) => it.observacao) && (
-          <p className="hidden text-rotulo italic text-carvao-suave sm:block">
+          <p className="hidden text-rotulo italic text-carvao sm:block">
             {pedido.itens
               .filter((it) => it.observacao)
               .map((it) => `${it.produto?.nome}: ${it.observacao}`)
@@ -111,14 +111,14 @@ export function FaixaPendente({ pedido, onAceitar, onRecusar }) {
         <button
           type="button"
           onClick={() => onRecusar(pedido)}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-rico-red ring-1 ring-inset ring-rico-red/40 transition-colors hover:bg-erro-fundo"
+          className="inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-white px-3 text-base font-bold text-rico-red sm:px-5 [&>svg]:shrink-0 transition-colors hover:bg-erro-fundo"
         >
           <Ban size={16} aria-hidden="true" /> Recusar
         </button>
         <button
           type="button"
           onClick={() => onAceitar(pedido)}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-ok px-4 text-sm font-semibold text-white transition-colors hover:bg-ok-escuro"
+          className="inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-carvao-profundo px-3 text-base font-bold text-white sm:px-6 [&>svg]:shrink-0 transition-colors hover:bg-vinho-medio"
         >
           <CheckCircle2 size={16} aria-hidden="true" /> Aceitar
         </button>
@@ -134,7 +134,7 @@ export function PedidoCard({ pedido, gerente, agora, onAvancar, onPagar, onCance
   const pagamento = textoPagamento(pedido);
   const icone = 'grid h-11 w-11 shrink-0 place-items-center rounded-lg transition-colors';
   return (
-    <article className="animate-card-entrada rounded-2xl border border-rico-wood/30 bg-white p-4 shadow-suave">
+    <article className="animate-card-entrada rounded-2xl bg-white p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -184,14 +184,14 @@ export function PedidoCard({ pedido, gerente, agora, onAvancar, onPagar, onCance
         pagamento && <p className="mt-2 text-rotulo font-semibold text-carvao-claro">Pagamento: {pagamento}</p>
       )}
 
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-creme-escuro pt-3">
-        <strong className="text-lg text-carvao tabular-nums">{moeda(pedido.total)}</strong>
+      <div className="mt-3 flex items-center justify-between gap-2 pt-1">
+        <strong className="text-xl text-carvao tabular-nums">{moeda(pedido.total)}</strong>
         <div className="flex items-center gap-1">
           {podeAvancar && (
             <button
               type="button"
               onClick={() => onAvancar(pedido)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-carvao px-4 text-sm font-semibold text-creme transition-colors hover:bg-carvao-claro"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-carvao-profundo px-4 text-sm font-semibold text-creme transition-colors hover:bg-vinho-medio"
             >
               <CheckCircle2 size={16} aria-hidden="true" /> Avançar
             </button>
@@ -224,21 +224,21 @@ export function PedidoCard({ pedido, gerente, agora, onAvancar, onPagar, onCance
           <button
             type="button"
             onClick={() => onPagar(pedido, 'pix')}
-            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-rico-red px-2 text-sm font-semibold text-white hover:bg-vinho-profundo"
+            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full bg-rico-red px-2 text-sm font-semibold text-white hover:bg-vinho-profundo"
           >
             <QrCode size={16} aria-hidden="true" /> Pix
           </button>
           <button
             type="button"
             onClick={() => onPagar(pedido, 'dinheiro')}
-            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-white px-2 text-sm font-semibold text-carvao ring-1 ring-inset ring-rico-wood/45 hover:bg-creme-escuro"
+            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full bg-fundo px-2 text-sm font-semibold text-carvao hover:bg-creme-escuro"
           >
             <Banknote size={16} aria-hidden="true" /> Dinheiro
           </button>
           <button
             type="button"
             onClick={() => onPagar(pedido, 'cartao')}
-            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-white px-2 text-sm font-semibold text-carvao ring-1 ring-inset ring-rico-wood/45 hover:bg-creme-escuro"
+            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full bg-fundo px-2 text-sm font-semibold text-carvao hover:bg-creme-escuro"
           >
             <CreditCard size={16} aria-hidden="true" /> Cartão
           </button>

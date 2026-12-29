@@ -87,18 +87,18 @@ export default function Salao({ sessao, aoSair }) {
   const legenda = (
     <div className="flex items-center gap-3">
       {/* No celular a legenda encolhe para bolinha+número, mas nunca some */}
-      <div className="flex items-center gap-2.5 text-xs font-bold text-carvao-claro sm:gap-4">
+      <div className="flex items-center gap-2.5 text-rotulo font-semibold text-carvao sm:gap-5">
         <span className="flex items-center gap-1.5" title="Mesas livres">
-          <span className="h-2.5 w-2.5 rounded-full bg-ok" />
-          <span className="hidden sm:inline">Livres ·</span> {resumo.livres}
+          <span className="h-3.5 w-3.5 rounded-full bg-white ring-2 ring-rico-wood" />
+          <span className="hidden sm:inline">Livres</span> {resumo.livres}
         </span>
         <span className="flex items-center gap-1.5" title="Mesas ocupadas">
-          <span className="h-2.5 w-2.5 rounded-full bg-rico-red" />
-          <span className="hidden sm:inline">Ocupadas ·</span> {resumo.ocupadas}
+          <span className="h-3.5 w-3.5 rounded-full bg-rico-red" />
+          <span className="hidden sm:inline">Ocupadas</span> {resumo.ocupadas}
         </span>
         <span className="flex items-center gap-1.5" title="Aguardando pagamento">
-          <span className="h-2.5 w-2.5 rounded-full bg-atencao" />
-          <span className="hidden sm:inline">Aguardando ·</span> {resumo.aguardando}
+          <span className="h-3.5 w-3.5 rounded-full bg-ouro" />
+          <span className="hidden sm:inline">Aguardando</span> {resumo.aguardando}
         </span>
       </div>
       {gerente && (
@@ -111,8 +111,7 @@ export default function Salao({ sessao, aoSair }) {
     <AppShell titulo="Salão" acoes={legenda} sessao={sessao} aoSair={aoSair}>
       {semConexao && (
         <div
-          className="mb-5 flex items-center gap-3 rounded-xl border border-rico-red/30
-            bg-rico-red/5 px-4 py-3 text-sm font-semibold text-rico-red"
+          className="mb-5 flex items-center gap-3 rounded-xl bg-erro-fundo px-4 py-3 text-sm font-semibold text-rico-red"
           role="alert"
         >
           <WifiOff size={18} />
@@ -123,7 +122,7 @@ export default function Salao({ sessao, aoSair }) {
       {!carregou && !semConexao ? (
         <SkeletonMesas />
       ) : mesas.length === 0 ? (
-        <div className="mx-auto max-w-sm rounded-xl border border-rico-wood/25 bg-white/80 p-10 text-center shadow-suave">
+        <div className="mx-auto max-w-sm rounded-xl bg-white p-10 text-center">
           <Armchair size={40} className="mx-auto text-rico-wood" />
           <p className="mt-3 font-bold text-carvao">Nenhuma mesa cadastrada</p>
           <p className="mt-1 text-sm font-semibold text-carvao-suave">
